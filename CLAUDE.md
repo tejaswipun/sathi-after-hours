@@ -20,15 +20,17 @@ One-liner: "Never lose an overnight trekking enquiry again."
 - Hosting: Render (sathi-backend-y75e.onrender.com) · Frontend: static HTML pages served by Express
 - Secrets only in env vars (see .env.example). Never commit .env. Never put secrets in HTML/JS sent to browsers.
 
-## Repo map (target — see docs/ARCHITECTURE.md)
+## Repo map
 CLAUDE.md            this file
 README.md            setup + run
-docs/                PRODUCT · ARCHITECTURE · ROADMAP · DECISIONS · SECURITY · MARKETING · CHANGELOG
+docs/                PRODUCT · ARCHITECTURE · ROADMAP · DECISIONS · SECURITY · MARKETING · CHANGELOG · brain-tests
 brains/core.md       rules every Sathi bot follows (all clients, all verticals)
 brains/verticals/    industry knowledge layered on top of core (trekking.md, _template.md)
-db/schema.sql        target database schema (source of truth for tables)
-src/                 (after fix session) server code
-public/              (after fix session) pages served to browsers — nothing else is public
+db/schema.sql        database schema — run in Supabase SQL editor (idempotent)
+src/                 server code (config, db, auth, brain, llm, routes/, services/, middleware/)
+public/              the only folder served to browsers: chat · onboarding · edit · admin
+tests/               node --test tests/core.test.js
+scripts/             brain-live-test.js (real-model check, costs cents)
 
 ## Non-negotiable product rules
 1. The bot discloses it is an AI assistant when asked. Never claims to be human.
@@ -45,5 +47,7 @@ public/              (after fix session) pages served to browsers — nothing el
 - Every shipped change → one line in docs/CHANGELOG.md; bug fixed → tick it in docs/ROADMAP.md.
 
 ## Current status (update at end of every session)
-- Phase 1 "Make it real" — NOT STARTED. Open blockers: see docs/ROADMAP.md bug table (#1–#14).
-- Local folder files dated May 2026 — confirm it matches what is deployed on Render/GitHub before pushing fixes.
+- Phase 1 code written and offline-tested (2026-10-21). NOT yet deployed.
+- To go live: run db/schema.sql in Supabase → set env vars on Render (see .env.example) → push → run scripts/brain-live-test.js.
+- Remaining Phase 1: lead-alert email provider (Resend) configured, paid Render instance, 3-agency pilot.
+- Old May 2026 files are only in git history (commit b05a173).

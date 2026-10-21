@@ -3,15 +3,13 @@
 24/7 AI customer assistant for Nepali businesses. Start with CLAUDE.md.
 
 ## Run locally
-1. Copy `.env.example` to `.env` and fill in the values.
-2. `npm install`
-3. `npm start` → http://localhost:3000/api/test
+1. `cp .env.example .env` and fill it in (ANTHROPIC_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_KEY, SESSION_SECRET, ADMIN_PASSWORD)
+2. Run `db/schema.sql` once in the Supabase SQL editor
+3. `npm install` then `npm start` → http://localhost:3000/api/test
+4. `npm test` (offline) · `node scripts/brain-live-test.js` (real model, costs cents)
 
 ## Pages
-- `/chat/:clientId` — customer chat
-- `sathi-onboarding.html` — new client signup
-- `sathi-edit.html` — owner edits their bot (PIN)
-- `sathi-admin.html` — Sathi admin
+`/onboarding` signup · `/chat/:clientId` customer chat · `/edit/:clientId` owner (PIN) · `/admin` Sathi team
 
 ## Docs
-docs/PRODUCT.md · docs/ARCHITECTURE.md · docs/ROADMAP.md · docs/DECISIONS.md · docs/SECURITY.md · docs/MARKETING.md · docs/CHANGELOG.md
+docs/PRODUCT · ARCHITECTURE · ROADMAP · DECISIONS · SECURITY · MARKETING · CHANGELOG · brain-tests
