@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Sathi — Business Dashboard</title>
+<link rel="manifest" href="/manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #1a2744;
+    --navy-deep: #111c33;
+    --gold: #c8922a;
+    --gold-light: #e4b45a;
+    --snow: #f4f1eb;
+    --mist: #e8e4db;
+    --white: #ffffff;
+    --text: #2a2a2a;
+    --text-muted: #888;
+    --green: #22c55e;
+    --red: #ef4444;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--snow);
+    min-height: 100vh;
+    color: var(--text);
+  }
+
+  /* ===== PIN SCREEN ===== */
+  #pinScreen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
+    padding: 20px;
+  }
+
+  .pin-card {
+    background: var(--white);
+    border-radius: 24px;
+    padding: 40px 32px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.4);
+    text-align: center;
+  }
+
+  .brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 30px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 28px;
+  }
+
+  .pin-icon { font-size: 44px; margin-bottom: 14px; }
+
+  .pin-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--navy);
+    margin-bottom: 8px;
+  }
+
+  .pin-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  .pin-input {
+    width: 100%;
+    padding: 16px;
+    border: 1.5px solid var(--mist);
+    border-radius: 12px;
+    font-size: 24px;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+    letter-spacing: 8px;
+    outline: none;
+    color: var(--navy);
+    transition: border-color 0.2s;
+    margin-bottom: 16px;
+  }
+
+  .pin-input:focus { border-color: var(--gold); }
+
+  .pin-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    color: var(--navy-deep);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .pin-btn:hover { transform: translateY(-1px); box-shadow: 0 5px 15px rgba(200,146,42,0.4); }
+
+  .pin-error {
+    color: var(--red);
+    font-size: 13px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .lost-link {
+    display: block;
+    margin-top: 20px;
+    font-size: 13px;
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .lost-link:hover { text-decoration: underline; }
+
+  /* ===== DASHBOARD ===== */
+  #dashboard { display: none; }
+
+  /* Home screen nudge */
+  .nudge-bar {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .nudge-text {
+    font-size: 13px;
+    color: var(--navy-deep);
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .nudge-close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--navy-deep);
+    padding: 0 4px;
+    opacity: 0.6;
+  }
+
+  /* Top bar */
+  .top-bar {
+    background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.2);
+  }
+
+  .top-left { }
+
+  .top-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+
+  .top-business {
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    margin-top: 2px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(34,197,94,0.15);
+    border: 1px solid rgba(34,197,94,0.3);
+    padding: 6px 12px;
+    border-radius: 20px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  .status-dot.inactive { background: var(--red); animation: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .status-text {
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  .status-text.inactive { color: #f87171; }
+
+  /* Main content */
+  .main {
+    padding: 20px 16px 40px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  /* Section */
+  .section {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    color: var(--navy);
+    font-weight: 600;
+  }
+
+  .locked-badge {
+    font-size: 11px;
+    background: var(--snow);
+    color: var(--text-muted);
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--mist);
+  }
+
+  /* Form fields */
+  .field-group { margin-bottom: 14px; }
+
+  .field-label {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .field-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    background: var(--white);
+  }
+
+  .field-input:focus { border-color: var(--gold); }
+  .field-input:disabled { background: var(--snow); color: var(--text-muted); cursor: not-allowed; }
+
+  .field-textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    resize: vertical;
+    min-height: 100px;
+    line-height: 1.6;
+  }
+
+  .field-textarea:focus { border-color: var(--gold); }
+
+  /* Package cards */
+  .packages-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .package-card {
+    border: 1.5px solid var(--mist);
+    border-radius: 10px;
+    padding: 14px;
+    background: var(--snow);
+  }
+
+  .package-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .package-input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--mist);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+    background: var(--white);
+    transition: border-color 0.2s;
+  }
+
+  .package-input:focus { border-color: var(--gold); }
+
+  .package-input::placeholder { color: var(--text-muted); font-size: 12px; }
+
+  .remove-pkg {
+    background: #fee2e2;
+    color: var(--red);
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+
+  .remove-pkg:hover { background: var(--red); color: white; }
+
+  .add-pkg-btn {
+    width: 100%;
+    padding: 10px;
+    background: var(--snow);
+    border: 1.5px dashed var(--mist);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+
+  .add-pkg-btn:hover { border-color: var(--gold); color: var(--gold); background: #fef9f0; }
+
+  /* Save button */
+  .save-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+    border: none;
+    border-radius: 14px;
+    font-size: 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    color: var(--navy-deep);
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 15px rgba(200,146,42,0.3);
+    margin-bottom: 16px;
+  }
+
+  .save-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(200,146,42,0.4); }
+  .save-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  /* Save feedback */
+  .save-feedback {
+    text-align: center;
+    font-size: 14px;
+    color: var(--green);
+    font-weight: 600;
+    padding: 12px;
+    background: #dcfce7;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    display: none;
+  }
+
+  .save-feedback.error { color: var(--red); background: #fee2e2; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 20px 0 10px;
+  }
+
+  .footer-lost {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .footer-lost a {
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .footer-lost a:hover { text-decoration: underline; }
+
+  .footer-brand {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .footer-brand span { color: var(--gold); font-weight: 600; }
+
+  /* Loading */
+  .loading-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--snow);
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 400px) {
+    .package-row { grid-template-columns: 1fr 1fr; }
+    .package-row .package-input:first-child { grid-column: 1 / -1; }
+    .pin-card { padding: 32px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PIN SCREEN -->
+<div id="pinScreen">
+  <div class="pin-card">
+    <div class="brand">SATHI</div>
+    <div class="brand-sub">Your Business Assistant</div>
+    <div class="pin-icon">🔐</div>
+    <div class="pin-title">Welcome back!</div>
+    <div class="pin-desc">Enter your PIN to manage your Sathi assistant 🙏</div>
+    <input type="number" class="pin-input" id="pinInput" 
+           placeholder="••••••" maxlength="6" inputmode="numeric"
+           onkeydown="if(event.key==='Enter') doLogin()">
+    <button class="pin-btn" onclick="doLogin()">Open My Sathi 🙏</button>
+    <div class="pin-error" id="pinError">Wrong PIN. Try again or recover access below.</div>
+    <a href="#" class="lost-link" onclick="toggleRecovery();return false;">🔑 Lost your PIN or link?</a>
+    <div id="recoveryBox" style="display:none;margin-top:12px;text-align:center;">
+      <input type="tel" id="recoveryPhone" class="pin-input" style="letter-spacing:normal;font-size:15px;" placeholder="Your WhatsApp number">
+      <button class="pin-btn" onclick="sendRecovery()">Request help</button>
+      <div id="recoveryMsg" style="font-size:13px;margin-top:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <!-- Home screen nudge -->
+  <div class="nudge-bar" id="nudgeBar">
+    <div class="nudge-text">📲 Save Sathi to your home screen for quick access!</div>
+    <button class="nudge-close" onclick="dismissNudge()">✕</button>
+  </div>
+
+  <!-- Top bar -->
+  <div class="top-bar">
+    <div class="top-left">
+      <div class="top-brand">SATHI</div>
+      <div class="top-business" id="topBusinessName">Loading...</div>
+    </div>
+    <div class="status-pill" id="statusPill">
+      <div class="status-dot" id="statusDot"></div>
+      <div class="status-text" id="statusText">Active</div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="main">
+
+    <!-- Save feedback -->
+    <div class="save-feedback" id="saveFeedback"></div>
+    <div class="section">
+      <div class="section-header"><div class="section-title">📥 Your Leads</div><span id="leadCount" style="font-size:12px;font-weight:600;color:var(--gold);"></span></div>
+      <div id="leadsList"><div style="font-size:13px;color:var(--text-muted);">Loading...</div></div>
+    </div>
+    <div class="section">
+      <div class="section-header"><div class="section-title">❓ Questions Sathi couldn't answer</div></div>
+      <div id="unansweredList"><div style="font-size:13px;color:var(--text-muted);">Loading...</div></div>
+    </div>
+
+    <!-- Locked info -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">🏢 Business Info</div>
+        <span class="locked-badge">🔒 Locked</span>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Business Name</label>
+        <input type="text" class="field-input" id="fieldBusinessName" disabled>
+      </div>
+      <div class="field-group">
+        <label class="field-label">WhatsApp Number</label>
+        <input type="text" class="field-input" id="fieldWhatsapp" disabled>
+      </div>
+      <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+        To change these, contact Sathi team on WhatsApp 🙏
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header"><div class="section-title">🔔 Lead Alerts</div></div>
+      <div class="field-group">
+        <label class="field-label">Email for new-lead alerts</label>
+        <input type="email" class="field-input" id="fieldEmail" placeholder="e.g. ram@himalayantreks.com">
+      </div>
+    </div>
+    <!-- Packages -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">🏔️ Packages</div>
+      </div>
+      <div class="packages-list" id="packagesList"></div>
+      <button class="add-pkg-btn" onclick="addPackage()">+ Add Package</button>
+    </div>
+
+    <!-- Services -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">🎒 Services & Details</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Services Offered</label>
+        <textarea class="field-textarea" id="fieldServices" 
+                  placeholder="e.g. Guide service, Porter service, Accommodation, Meals..."></textarea>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Location</label>
+        <input type="text" class="field-input" id="fieldLocation" 
+               placeholder="e.g. Thamel, Kathmandu">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Business Hours</label>
+        <input type="text" class="field-input" id="fieldHours" 
+               placeholder="e.g. 8am–6pm daily">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Payment Methods</label>
+        <input type="text" class="field-input" id="fieldPayment" 
+               placeholder="e.g. eSewa, Khalti, Cash, Bank Transfer">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Cancellation Policy</label>
+        <textarea class="field-textarea" id="fieldCancellation" style="min-height:70px;"
+                  placeholder="e.g. Free cancellation 7 days before. 50% charge within 3 days."></textarea>
+      </div>
+    </div>
+
+    <!-- Brain Dump -->
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">🧠 Anything Else Sathi Should Know?</div>
+      </div>
+      <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.6;">
+        Type anything — like a WhatsApp message. Your guide's name, special offers, team info, FAQs. Sathi will use all of it. 🙏
+      </div>
+      <textarea class="field-textarea" id="fieldBrainDump" style="min-height: 140px;"
+                placeholder='e.g. "Hamro guide ko naam Ram dai ho. Usle 10 years trek gareko xa. Porter NPR 2000/day. Vegetarian khana always available."'></textarea>
+    </div>
+
+    <!-- Save -->
+    <button class="save-btn" id="saveBtn" onclick="saveProfile()">
+      💾 Save Changes
+    </button>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div class="footer-lost">
+        Lost your link or PIN? 
+        <a href="#" onclick="logout();toggleRecovery();return false;">Recover access here</a>
+      </div>
+      <div class="footer-brand">Powered by <span>SATHI</span> · getsathi.com</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const CLIENT_ID = location.pathname.split('/').filter(Boolean).pop();
+let token = null;
+let clientData = null;
+let packages = [];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (id) => document.getElementById(id);
+const SKEY = 'sathi_owner_' + CLIENT_ID;
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) logout('Session expired. Please log in again.');
+  return { ok: res.ok, data };
+}
+
+function logout(msg) {
+  token = null;
+  try { sessionStorage.removeItem(SKEY); } catch (e) { /* ignore */ }
+  $('dashboard').style.display = 'none';
+  $('pinScreen').style.display = '';
+  if (msg) { $('pinError').textContent = msg; $('pinError').style.display = 'block'; }
+}
+
+async function doLogin() {
+  const pin = $('pinInput').value.trim();
+  const err = $('pinError');
+  if (pin.length < 4) { err.textContent = 'Please enter your PIN.'; err.style.display = 'block'; return; }
+  try {
+    const { ok, data } = await api(`/api/owner/${encodeURIComponent(CLIENT_ID)}/login`, { method: 'POST', body: JSON.stringify({ pin }) });
+    if (ok && data.success) {
+      token = data.token;
+      try { sessionStorage.setItem(SKEY, token); } catch (e) { /* ignore */ }
+      clientData = data.client;
+      err.style.display = 'none';
+      showDashboard();
+    } else {
+      err.textContent = data.error === 'Too many attempts. Try again in 15 minutes.' ? data.error : 'Wrong PIN. Try again or recover access below.';
+      err.style.display = 'block';
+    }
+  } catch (e) {
+    err.textContent = 'Connection error. Please try again.';
+    err.style.display = 'block';
+  }
+}
+
+async function restoreSession() {
+  try { token = sessionStorage.getItem(SKEY); } catch (e) { token = null; }
+  if (!token) return;
+  const { ok, data } = await api(`/api/owner/${encodeURIComponent(CLIENT_ID)}/me`);
+  if (ok) { clientData = data.client; showDashboard(); } else token = null;
+}
+
+function showDashboard() {
+  $('pinScreen').style.display = 'none';
+  $('dashboard').style.display = 'block';
+  $('fieldBusinessName').value = clientData.business_name || '';
+  $('fieldWhatsapp').value = clientData.whatsapp || '';
+  $('topBusinessName').textContent = clientData.business_name || '';
+  const active = clientData.active;
+  $('statusDot').className = `status-dot ${active ? '' : 'inactive'}`;
+  $('statusText').className = `status-text ${active ? '' : 'inactive'}`;
+  $('statusText').textContent = active ? 'Sathi Active' : 'Sathi Paused';
+  $('fieldEmail').value = clientData.owner_email || '';
+  $('fieldServices').value = clientData.services || '';
+  $('fieldLocation').value = clientData.location || '';
+  $('fieldHours').value = clientData.hours || '';
+  $('fieldPayment').value = clientData.payment || '';
+  $('fieldCancellation').value = clientData.cancellation || '';
+  $('fieldBrainDump').value = clientData.brain_dump || '';
+  parsePackages(clientData.pricing || '');
+  let dismissed = false;
+  try { dismissed = !!localStorage.getItem('nudge_dismissed_' + CLIENT_ID); } catch (e) { /* ignore */ }
+  $('nudgeBar').style.display = dismissed ? 'none' : 'flex';
+  loadLeads();
+  loadUnanswered();
+}
+
+// ===== LEADS =====
+async function loadLeads() {
+  const { data } = await api(`/api/owner/${encodeURIComponent(CLIENT_ID)}/leads`);
+  const leads = data.leads || [];
+  $('leadCount').textContent = leads.filter((l) => l.status === 'new').length ? `${leads.filter((l) => l.status === 'new').length} new` : '';
+  if (!leads.length) { $('leadsList').innerHTML = '<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:10px;">No leads yet. When a customer shares their details, they appear here and are sent to your email.</div>'; return; }
+  $('leadsList').innerHTML = leads.map((l) => {
+    const wa = l.phone ? `https://wa.me/${String(l.phone).replace(/[^\d]/g, '')}` : '';
+    const bits = [l.service, l.preferred_dates, l.group_size && `Group: ${l.group_size}`, l.country].filter(Boolean).map(esc).join(' · ');
+    return `<div class="package-card" style="margin-bottom:10px;">
+      <div style="font-weight:600;">${esc(l.name || 'Customer')} <span style="font-weight:400;font-size:12px;color:var(--text-muted);">${esc(new Date(l.created_at).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }))}</span></div>
+      <div style="font-size:13px;margin:4px 0;">${l.phone ? `<a href="${esc(wa)}" target="_blank" rel="noopener">📱 ${esc(l.phone)}</a>` : ''} ${l.email ? `✉️ ${esc(l.email)}` : ''}</div>
+      ${bits ? `<div style="font-size:13px;color:var(--text-muted);">${bits}</div>` : ''}
+      ${l.notes ? `<div style="font-size:13px;margin-top:4px;">${esc(l.notes)}</div>` : ''}
+      <select class="field-input" style="margin-top:8px;max-width:180px;" onchange="setLeadStatus(${Number(l.id)}, this.value)">
+        ${['new', 'contacted', 'won', 'lost'].map((s) => `<option value="${s}" ${l.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+      </select></div>`;
+  }).join('');
+}
+
+async function setLeadStatus(id, status) {
+  await api(`/api/owner/${encodeURIComponent(CLIENT_ID)}/leads/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) });
+}
+
+// ===== UNANSWERED QUESTIONS =====
+async function loadUnanswered() {
+  const { data } = await api(`/api/owner/${encodeURIComponent(CLIENT_ID)}/unanswered`);
+  const qs = data.questions || [];
+  if (!qs.length) { $('unansweredList').innerHTML = '<div style="font-size:13px;color:var(--text-muted);text-align:center;padding:10px;">Nothing waiting. When a customer asks something Sathi can\'t answer, it shows here — answer once and Sathi remembers.</div>'; return; }
+  $('unansweredList').innerHTML = qs.map((q) => `
+    <div class="package-card" style="margin-bottom:10px;" id="uq-${Number(q.id)}">
+      <div style="font-weight:600;font-size:14px;">${esc(q.question)} ${q.times_asked > 1 ? `<span style="font-weight:400;font-size:12px;color:var(--text-muted);">asked ${Number(q.times_asked)}×</span>` : ''}</div>
+      <textarea class="field-textarea" id="ua-${Number(q.id)}" style="min-height:60px;margin-top:8px;" placeholder="Type the answer Sathi should give..."></textarea>
+      <button class="add-pkg-btn" style="margin-top:8px;" onclick="saveAnswer(${Number(q.id)})">Save answer</button>
+    </div>`).join('');
+}
+
+async function saveAnswer(id) {
+  const answer = $('ua-' + id).value.trim();
+  if (!answer) return;
+  const { ok } = await api(`/api/owner/${encodeURIComponent(CLIENT_ID)}/unanswered/${id}/answer`, { method: 'POST', body: JSON.stringify({ answer }) });
+  if (ok) { $('uq-' + id).remove(); feedback('✅ Sathi has learned this answer.'); }
+  else feedback('❌ Could not save. Please try again.', true);
+}
+
+// ===== PACKAGES =====
+function parsePackages(text) {
+  packages = [];
+  text.split('\n').filter((l) => l.trim()).forEach((line, i) => {
+    const parts = line.split(/\s+[-–—]\s+/).map((p) => p.trim());
+    packages.push({ id: Date.now() + i, name: parts[0] || '', days: parts[1] || '', price: parts.slice(2).join(' - ') || '' });
+  });
+  if (!packages.length) packages.push({ id: Date.now(), name: '', days: '', price: '' });
+  renderPackages();
+}
+
+function renderPackages() {
+  $('packagesList').innerHTML = packages.map((p, i) => `
+    <div class="package-card">
+      <div class="package-row">
+        <input type="text" class="package-input" placeholder="Trek name" value="${esc(p.name)}" oninput="updatePackage(${i}, 'name', this.value)">
+        <input type="text" class="package-input" placeholder="Days" value="${esc(p.days)}" oninput="updatePackage(${i}, 'days', this.value)">
+        <input type="text" class="package-input" placeholder="Price (NPR)" value="${esc(p.price)}" oninput="updatePackage(${i}, 'price', this.value)">
+      </div>
+      <button class="remove-pkg" onclick="removePackage(${i})">✕ Remove</button>
+    </div>`).join('');
+}
+function updatePackage(i, f, v) { packages[i][f] = v; }
+function addPackage() { packages.push({ id: Date.now(), name: '', days: '', price: '' }); renderPackages(); }
+function removePackage(i) { packages.splice(i, 1); renderPackages(); }
+function packagesToText() {
+  return packages.filter((p) => p.name.trim()).map((p) => [p.name, p.days, p.price].map((x) => x.trim()).filter(Boolean).join(' — ')).join('\n');
+}
+
+// ===== SAVE =====
+function feedback(msg, isError) {
+  const f = $('saveFeedback');
+  f.textContent = msg;
+  f.className = 'save-feedback' + (isError ? ' error' : '');
+  f.style.display = 'block';
+  setTimeout(() => (f.style.display = 'none'), 3500);
+}
+
+async function saveProfile() {
+  const btn = $('saveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving... 🙏';
+  const payload = {
+    owner_email: $('fieldEmail').value.trim(),
+    services: $('fieldServices').value.trim(),
+    pricing: packagesToText(),
+    location: $('fieldLocation').value.trim(),
+    hours: $('fieldHours').value.trim(),
+    payment: $('fieldPayment').value.trim(),
+    cancellation: $('fieldCancellation').value.trim(),
+    brain_dump: $('fieldBrainDump').value.trim(),
+  };
+  const { ok, data } = await api(`/api/owner/${encodeURIComponent(CLIENT_ID)}/profile`, { method: 'POST', body: JSON.stringify(payload) });
+  feedback(ok ? '✅ Saved! Sathi has been updated.' : '❌ ' + (data.error || 'Could not save. Please try again.'), !ok);
+  btn.disabled = false;
+  btn.textContent = '💾 Save Changes';
+}
+
+// ===== RECOVERY =====
+function toggleRecovery() { const b = $('recoveryBox'); b.style.display = b.style.display === 'block' ? 'none' : 'block'; }
+async function sendRecovery() {
+  const phone = $('recoveryPhone').value.trim();
+  if (!phone) return;
+  const { ok } = await api('/api/recovery', { method: 'POST', body: JSON.stringify({ phone_number: phone }) });
+  $('recoveryMsg').textContent = ok ? '✅ Request sent. The Sathi team will contact you on WhatsApp.' : '❌ Could not send. Please try again.';
+}
+
+function dismissNudge() {
+  $('nudgeBar').style.display = 'none';
+  try { localStorage.setItem('nudge_dismissed_' + CLIENT_ID, '1'); } catch (e) { /* ignore */ }
+}
+
+restoreSession();
+
+</script>
+</body>
+</html>

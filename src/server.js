@@ -1,0 +1,44 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { config } from './config.js';
+import chatRoutes from './routes/chat.js';
+import onboardRoutes from './routes/onboard.js';
+import ownerRoutes from './routes/owner.js';
+import adminRoutes from './routes/admin.js';
+
+const app = express();
+const pub = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+
+app.set('trust proxy', 1); // Render sits behind a proxy
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
+  next();
+});
+app.use(express.json({ limit: '20kb' }));
+
+// API: chat + branding are public & CORS-enabled (for the website widget); the rest is same-origin
+app.use('/api', chatRoutes);
+app.use('/api', onboardRoutes);
+app.use('/api', ownerRoutes);
+app.use('/api', adminRoutes);
+app.get('/api/test', (req, res) => res.json({ status: 'Sathi backend is running! 🙏' }));
+
+// Pages (only /public is ever served)
+const page = (file) => (req, res) => res.sendFile(path.join(pub, file));
+app.get('/', (req, res) => res.redirect('/onboarding'));
+app.get('/chat/:clientId', page('chat.html'));
+app.get('/edit/:clientId', (req, res) => { res.set('X-Frame-Options', 'DENY'); page('edit.html')(req, res); });
+app.get('/onboarding', page('onboarding.html'));
+app.get('/admin', (req, res) => { res.set('X-Frame-Options', 'DENY'); page('admin.html')(req, res); });
+app.use(express.static(pub, { index: false }));
+
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') return res.status(400).json({ error: 'Bad request' });
+  console.error('unhandled:', err.message);
+  res.status(500).json({ error: 'Something went wrong' });
+});
+
+app.listen(config.port, () => console.log(`🙏 Sathi running on :${config.port} (${config.baseUrl})`));

@@ -1,0 +1,98 @@
+-- Sathi target schema (Supabase / Postgres). Source of truth for tables.
+-- Apply in Phase 1 as migrations. Existing `clients` table is ALTERed, not recreated.
+
+-- ===== CLIENTS (existing table — columns to add) =====
+create unique index if not exists clients_client_id_key on clients(client_id);  -- needed for foreign keys below
+alter table clients add column if not exists vertical text not null default 'trekking'
+  check (vertical in ('trekking'));                       -- extend when a new brains/verticals file ships
+alter table clients add column if not exists owner_email text;
+alter table clients add column if not exists alert_channel text not null default 'email'
+  check (alert_channel in ('email','telegram','whatsapp'));
+alter table clients add column if not exists telegram_chat_id text;
+alter table clients add column if not exists website_url text;
+alter table clients add column if not exists facebook_url text;
+alter table clients add column if not exists trial_ends_at timestamptz;
+alter table clients add column if not exists next_payment_date date;
+alter table clients add column if not exists monthly_reply_cap int not null default 1000;
+alter table clients add column if not exists pin_hash text;               -- replaces plain `pin`
+alter table clients alter column pin drop not null;                      -- legacy column; new rows store a placeholder
+alter table clients add column if not exists created_at timestamptz not null default now();
+
+-- ===== CONVERSATIONS =====
+create table if not exists conversations (
+  id uuid primary key default gen_random_uuid(),
+  client_id text not null references clients(client_id) on delete cascade,
+  channel text not null default 'web' check (channel in ('web','messenger','instagram','whatsapp')),
+  visitor_id text,                       -- browser id / PSID / phone
+  started_at timestamptz not null default now(),
+  last_message_at timestamptz not null default now()
+);
+create index if not exists conversations_client_idx on conversations(client_id, last_message_at desc);
+
+-- ===== MESSAGES =====
+create table if not exists messages (
+  id bigint generated always as identity primary key,
+  conversation_id uuid not null references conversations(id) on delete cascade,
+  client_id text not null references clients(client_id) on delete cascade,
+  role text not null check (role in ('user','assistant')),
+  content text not null,
+  input_tokens int, output_tokens int,
+  created_at timestamptz not null default now()
+);
+create index if not exists messages_conv_idx on messages(conversation_id, created_at);
+create index if not exists messages_client_month_idx on messages(client_id, created_at);
+
+-- ===== LEADS =====
+create table if not exists leads (
+  id bigint generated always as identity primary key,
+  client_id text not null references clients(client_id) on delete cascade,
+  conversation_id uuid references conversations(id) on delete set null,
+  name text, phone text, email text, country text,
+  service text, preferred_dates text, group_size text, notes text,
+  status text not null default 'new' check (status in ('new','contacted','won','lost')),
+  alerted_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists leads_client_idx on leads(client_id, created_at desc);
+
+-- ===== UNANSWERED QUESTIONS → LEARNED ANSWERS =====
+create table if not exists faq_answers (
+  id bigint generated always as identity primary key,
+  client_id text not null references clients(client_id) on delete cascade,
+  question text not null,
+  answer text,                            -- null = waiting for owner
+  times_asked int not null default 1,
+  created_at timestamptz not null default now(),
+  answered_at timestamptz
+);
+create index if not exists faq_client_idx on faq_answers(client_id, answer);
+
+-- ===== PAYMENTS =====
+create table if not exists payments (
+  id bigint generated always as identity primary key,
+  client_id text not null references clients(client_id) on delete cascade,
+  amount numeric(10,2) not null,
+  currency text not null check (currency in ('NPR','USD')),
+  method text not null check (method in ('fonepay','esewa','khalti','payoneer','bank','other')),
+  period_start date not null, period_end date not null,
+  reference text,
+  created_at timestamptz not null default now()
+);
+
+-- ===== RECOVERY REQUESTS (used by admin page) =====
+create table if not exists recovery_requests (
+  id bigint generated always as identity primary key,
+  phone_number text not null,
+  resolved boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table recovery_requests add column if not exists resolved boolean not null default false;
+
+-- All access goes through the server with the service key. Lock tables from the public anon key:
+alter table conversations enable row level security;
+alter table messages enable row level security;
+alter table leads enable row level security;
+alter table faq_answers enable row level security;
+alter table payments enable row level security;
+alter table recovery_requests enable row level security;
+alter table clients enable row level security;
