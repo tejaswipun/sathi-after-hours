@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { supabase } from '../db.js';
-import { config } from '../config.js';
+import { config, PLANS } from '../config.js';
 import { hashPin, newPin } from '../auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 
@@ -33,7 +33,7 @@ router.post('/onboard', rateLimit({ windowMs: 60 * 60_000, max: 5, message: 'Too
       plan: ['starter', 'growth', 'pro'].includes(b.plan) ? b.plan : 'growth',
       vertical: 'trekking',
       pin: '******', pin_hash: await hashPin(pin), // legacy `pin` column holds a placeholder only
-      active: true, trial_ends_at: trialEnds, monthly_reply_cap: config.trialReplyCap,
+      active: true, trial_ends_at: trialEnds, monthly_reply_cap: PLANS.trial.cap,
     });
     if (error) throw error;
 

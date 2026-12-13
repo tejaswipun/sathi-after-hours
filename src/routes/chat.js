@@ -2,10 +2,11 @@ import { Router } from 'express';
 import cors from 'cors';
 import crypto from 'node:crypto';
 import { supabase, getClient, monthStartIso, isServiceable } from '../db.js';
-import { buildSystem, tools } from '../brain.js';
-import { callClaude } from '../llm.js';
+import { buildSystemBlocks, tools } from '../brain.js';
+import { callClaude, usageCost } from '../llm.js';
 import { alertLead } from '../services/alerts.js';
 import { rateLimit } from '../middleware/rateLimit.js';
+import { config, planOf } from '../config.js';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -14,13 +15,19 @@ const FALLBACK = 'Maaf garnu hajur, kehi problem aayo. Pheri try garnus. 🙏';
 const str = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 const tidy = (t) => t.replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim();
 
-router.use(cors());
+// Public endpoints only. Owner/admin routes are same-origin and must not answer a wildcard
+// preflight from any site on the internet.
+router.use(['/chat', '/client'], cors());
 
-// Public branding for the chat header
+// Public branding for the chat header and the widget
 router.get('/client/:clientId', rateLimit({ windowMs: 60_000, max: 60 }), async (req, res) => {
   const client = await getClient(req.params.clientId);
   if (!client) return res.status(404).json({ error: 'Client not found' });
-  res.json({ agencyName: client.business_name, assistantName: client.assistant_name });
+  res.json({
+    agencyName: client.business_name,
+    assistantName: client.assistant_name,
+    whatsapp: client.whatsapp || null,
+  });
 });
 
 router.post('/chat/:clientId', rateLimit({ windowMs: 60_000, max: 20, message: 'Slow down a little 🙏' }), async (req, res) => {
@@ -33,8 +40,8 @@ router.post('/chat/:clientId', rateLimit({ windowMs: 60_000, max: 20, message: '
   if (!isServiceable(client)) return res.status(403).json({ error: 'This assistant is currently paused. Please contact the team directly.' });
 
   try {
-    // monthly reply cap
-    const cap = client.monthly_reply_cap || 1000;
+    // monthly reply cap — the plan decides the number, never the request body
+    const cap = client.monthly_reply_cap || planOf(client.plan).cap;
     const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true })
       .eq('client_id', client.client_id).eq('role', 'assistant').gte('created_at', monthStartIso());
     if ((count || 0) >= cap) {
@@ -53,15 +60,23 @@ router.post('/chat/:clientId', rateLimit({ windowMs: 60_000, max: 20, message: '
       if (error) throw error;
     }
 
-    // history (last 20 turns) + learned answers
+    // history: last messages within a character budget, oldest first, starting on a user turn.
+    // Budgeting by characters (not turns) bounds the worst case — twenty pasted 2,000-char
+    // messages used to cost more per reply than the client paid for the whole month.
     const [{ data: hist }, { data: learned }] = await Promise.all([
-      supabase.from('messages').select('role,content').eq('conversation_id', convId).order('created_at', { ascending: false }).limit(20),
+      supabase.from('messages').select('role,content').eq('conversation_id', convId).order('created_at', { ascending: false }).limit(40),
       supabase.from('faq_answers').select('question,answer').eq('client_id', client.client_id).not('answer', 'is', null).limit(60),
     ]);
-    let history = (hist || []).reverse();
+    const history = [];
+    let chars = 0;
+    for (const m of (hist || [])) {
+      if (chars + m.content.length > config.historyCharBudget) break;
+      chars += m.content.length;
+      history.unshift(m);
+    }
     while (history.length && history[0].role !== 'user') history.shift();
 
-    const system = buildSystem(client, learned || []);
+    const system = buildSystemBlocks(client, learned || []);
     const msgs = [...history.map((m) => ({ role: m.role, content: m.content })), { role: 'user', content: message }];
     const transcript = [...history, { role: 'user', content: message }];
 
@@ -72,11 +87,14 @@ router.post('/chat/:clientId', rateLimit({ windowMs: 60_000, max: 20, message: '
     };
 
     let finalText = '';
-    let inTok = 0, outTok = 0;
-    for (let i = 0; i < 3; i++) {
+    const usage = { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 };
+    const addUsage = (u = {}) => {
+      for (const k of Object.keys(usage)) usage[k] += u[k] || 0;
+    };
+
+    for (let i = 0; i < config.maxReplyLoops; i++) {
       const r = await callClaude({ system, messages: msgs, tools });
-      inTok += r.usage?.input_tokens || 0;
-      outTok += r.usage?.output_tokens || 0;
+      addUsage(r.usage);
       const text = r.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
       const uses = r.content.filter((b) => b.type === 'tool_use');
       if (text) finalText = text;
@@ -85,12 +103,24 @@ router.post('/chat/:clientId', rateLimit({ windowMs: 60_000, max: 20, message: '
       const results = [];
       for (const u of uses) results.push({ type: 'tool_result', tool_use_id: u.id, content: await runTool(u) });
       msgs.push({ role: 'user', content: results });
+      // on the last permitted loop, force a plain answer so the customer never gets a
+      // silent fallback in Nepali after an English conversation
+      if (i === config.maxReplyLoops - 1) {
+        const last = await callClaude({ system, messages: msgs, maxTokens: 400, toolChoice: { type: 'none' } });
+        addUsage(last.usage);
+        const t = last.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
+        if (t) finalText = t;
+      }
     }
     finalText = tidy(finalText) || FALLBACK;
 
     await supabase.from('messages').insert([
       { conversation_id: convId, client_id: client.client_id, role: 'user', content: message },
-      { conversation_id: convId, client_id: client.client_id, role: 'assistant', content: finalText, input_tokens: inTok, output_tokens: outTok },
+      {
+        conversation_id: convId, client_id: client.client_id, role: 'assistant', content: finalText,
+        input_tokens: usage.input_tokens, output_tokens: usage.output_tokens,
+        cost_usd: Number(usageCost(usage).toFixed(6)),
+      },
     ]);
     await supabase.from('conversations').update({ last_message_at: new Date().toISOString() }).eq('id', convId);
 
@@ -123,7 +153,9 @@ async function saveLead(client, convId, input, transcript) {
 async function flagUnanswered(client, input) {
   const q = str(input.question, 300);
   if (!q) return 'No question given.';
-  const { data: ex } = await supabase.from('faq_answers').select('id,times_asked').eq('client_id', client.client_id).is('answer', null).ilike('question', q).maybeSingle();
+  // `_` and `%` are ILIKE wildcards; unescaped they match the wrong row
+  const pattern = q.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data: ex } = await supabase.from('faq_answers').select('id,times_asked').eq('client_id', client.client_id).is('answer', null).ilike('question', pattern).maybeSingle();
   if (ex) await supabase.from('faq_answers').update({ times_asked: ex.times_asked + 1 }).eq('id', ex.id);
   else await supabase.from('faq_answers').insert({ client_id: client.client_id, question: q });
   return 'Question recorded for the owner. Now politely collect the customer contact details.';

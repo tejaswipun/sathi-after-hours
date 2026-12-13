@@ -119,6 +119,10 @@
     body { padding: 0; align-items: stretch; }
     .chat-wrapper { border-radius: 0; height: 100vh; max-height: 100vh; }
   }
+  /* Embedded in the widget iframe: fill the frame, no page chrome */
+  body.embed { background: var(--snow); padding: 0; }
+  body.embed::before { display: none; }
+  body.embed .chat-wrapper { height: 100vh; max-height: 100vh; max-width: none; border-radius: 0; box-shadow: none; }
 </style>
 </head>
 <body>
@@ -225,6 +229,7 @@ async function sendMessage() {
 }
 
 async function init() {
+  if (new URLSearchParams(location.search).get('embed') === '1') document.body.classList.add('embed');
   msgContainer = document.getElementById('chatMessages');
   try {
     const res = await fetch(`${API}/api/client/${encodeURIComponent(CLIENT_ID)}`);

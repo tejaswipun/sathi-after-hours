@@ -27,8 +27,8 @@ docs/                PRODUCT · ARCHITECTURE · ROADMAP · DECISIONS · SECURITY
 brains/core.md       rules every Sathi bot follows (all clients, all verticals)
 brains/verticals/    industry knowledge layered on top of core (trekking.md, _template.md)
 db/schema.sql        database schema — run in Supabase SQL editor (idempotent)
-src/                 server code (config, db, auth, brain, llm, routes/, services/, middleware/)
-public/              the only folder served to browsers: chat · onboarding · edit · admin
+src/                 server code (config, db, auth, brain, llm, preflight, routes/, services/, jobs/, middleware/)
+public/              the only folder served to browsers: chat · onboarding · edit · admin · widget.js
 tests/               node --test tests/core.test.js
 scripts/             brain-live-test.js (real-model check, costs cents)
 
@@ -47,7 +47,13 @@ scripts/             brain-live-test.js (real-model check, costs cents)
 - Every shipped change → one line in docs/CHANGELOG.md; bug fixed → tick it in docs/ROADMAP.md.
 
 ## Current status (update at end of every session)
-- Phase 1 code written and offline-tested (2026-10-21). NOT yet deployed.
-- To go live: run db/schema.sql in Supabase → set env vars on Render (see .env.example) → push → run scripts/brain-live-test.js.
-- Remaining Phase 1: lead-alert email provider (Resend) configured, paid Render instance, 3-agency pilot.
+- 2026-12-13 fix pass done and tested (7/7 pass). Schema bootstraps a fresh DB; plans own their caps;
+  system prompt cached; per-reply cost stored; widget.js shipped; digest job live; boot preflight.
+- **Not shippable yet — three external blockers, all outside the code:**
+  1. `ANTHROPIC_API_KEY` is rejected with 401. Every chat fails. Needs a fresh key.
+  2. No Resend key / verified sender → leads save but nobody is emailed.
+  3. Live Render build is not built from this repo. Deploy from git with render.yaml.
+- Then: run db/schema.sql in Supabase → set env vars on Render → push → check `/health` (it reports
+  both blockers) → `node scripts/brain-live-test.js` (costs cents).
+- Still missing for the sales motion: `services/extract.js` (URL → profile), Messenger/Instagram/WhatsApp.
 - Old May 2026 files are only in git history (commit b05a173).

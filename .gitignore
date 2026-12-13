@@ -5,3 +5,6 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local agent workspace state (memory, session data) — not part of the product
+.workbuddy-ai/

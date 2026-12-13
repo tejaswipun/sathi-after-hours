@@ -1,7 +1,7 @@
 import { config } from '../config.js';
 import { supabase } from '../db.js';
 
-async function sendEmail(to, subject, text) {
+export async function sendEmail(to, subject, text) {
   if (!config.resendKey || !config.alertFrom || !to.length) return false;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',

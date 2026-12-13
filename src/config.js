@@ -7,6 +7,17 @@ if (missing.length) {
   process.exit(1);
 }
 
+// Single source of truth for what each plan sells. Reply cap and channel access live here,
+// not in an admin request body, so a plan can never be sold with the wrong cap.
+export const PLANS = {
+  trial: { price: 0, cap: 300, channels: ['web'] },
+  starter: { price: 2500, cap: 1000, channels: ['web'] },
+  growth: { price: 5000, cap: 3000, channels: ['web', 'messenger', 'instagram'] },
+  pro: { price: 9000, cap: 3000, channels: ['web', 'messenger', 'instagram', 'whatsapp'] },
+};
+
+export const planOf = (p) => PLANS[String(p || '').toLowerCase()] || PLANS.growth;
+
 export const config = {
   port: Number(process.env.PORT) || 3000,
   anthropicKey: process.env.ANTHROPIC_API_KEY,
@@ -20,7 +31,12 @@ export const config = {
   alertFrom: process.env.LEAD_ALERT_FROM_EMAIL || '',
   adminAlertEmail: process.env.ADMIN_ALERT_EMAIL || '',
   telegramToken: process.env.TELEGRAM_BOT_TOKEN || '',
-  defaultReplyCap: Number(process.env.MONTHLY_REPLY_CAP_DEFAULT) || 1000,
-  trialReplyCap: Number(process.env.TRIAL_REPLY_CAP) || 300,
   trialDays: 14,
+  // History is budgeted in characters, not turns. Twenty long turns used to cost more than the
+  // client paid that day; this caps the worst case per reply.
+  historyCharBudget: Number(process.env.HISTORY_CHAR_BUDGET) || 6000,
+  maxReplyLoops: 4,
+  digestHourNpt: Number(process.env.DIGEST_HOUR_NPT) || 8,
+  enableDigest: process.env.ENABLE_DIGEST !== 'false',
+  preflightEnabled: process.env.PREFLIGHT !== 'false',
 };

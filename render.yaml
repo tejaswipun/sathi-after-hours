@@ -1,0 +1,35 @@
+# Render blueprint — deploy this repo as-is. Secrets are set in the Render dashboard, never here.
+# Without a blueprint Render guesses the start command; that is how the live build drifted from git.
+services:
+  - type: web
+    name: sathi-backend
+    runtime: node
+    plan: starter          # paid instance: free tier cold-starts in ~18s and travellers leave
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: LEAD_ALERT_FROM_EMAIL
+        sync: false
+      - key: ADMIN_ALERT_EMAIL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false

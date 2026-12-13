@@ -6,6 +6,8 @@ import chatRoutes from './routes/chat.js';
 import onboardRoutes from './routes/onboard.js';
 import ownerRoutes from './routes/owner.js';
 import adminRoutes from './routes/admin.js';
+import { startDigestJob } from './jobs/digest.js';
+import { preflight, reportPreflight } from './preflight.js';
 
 const app = express();
 const pub = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -24,14 +26,28 @@ app.use('/api', onboardRoutes);
 app.use('/api', ownerRoutes);
 app.use('/api', adminRoutes);
 app.get('/api/test', (req, res) => res.json({ status: 'Sathi backend is running! 🙏' }));
+// Render health check + a cold-start warning we can actually see in logs
+app.get('/health', async (req, res) => {
+  const p = config.preflightEnabled ? await preflight() : { anthropic: null, email: null };
+  res.json({
+    ok: true,
+    uptime: Math.round(process.uptime()),
+    model: config.model,
+    anthropic: p.anthropic,
+    email_alerts: p.email,
+  });
+});
 
 // Pages (only /public is ever served)
 const page = (file) => (req, res) => res.sendFile(path.join(pub, file));
+const locked = (file) => (req, res) => { res.set('X-Frame-Options', 'DENY'); page(file)(req, res); };
+
 app.get('/', (req, res) => res.redirect('/onboarding'));
-app.get('/chat/:clientId', page('chat.html'));
-app.get('/edit/:clientId', (req, res) => { res.set('X-Frame-Options', 'DENY'); page('edit.html')(req, res); });
+// Chat is deliberately frameable: the widget embeds it, and it is public branding only.
+app.get('/chat/:clientId', (req, res) => { res.set('Content-Security-Policy', "frame-ancestors *"); page('chat.html')(req, res); });
+app.get('/edit/:clientId', locked('edit.html'));
 app.get('/onboarding', page('onboarding.html'));
-app.get('/admin', (req, res) => { res.set('X-Frame-Options', 'DENY'); page('admin.html')(req, res); });
+app.get('/admin', locked('admin.html'));
 app.use(express.static(pub, { index: false }));
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
@@ -41,4 +57,8 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   res.status(500).json({ error: 'Something went wrong' });
 });
 
-app.listen(config.port, () => console.log(`🙏 Sathi running on :${config.port} (${config.baseUrl})`));
+app.listen(config.port, () => {
+  console.log(`🙏 Sathi running on :${config.port} (${config.baseUrl})`);
+  if (config.enableDigest) startDigestJob();
+  if (config.preflightEnabled) reportPreflight().catch((e) => console.error('preflight failed:', e.message));
+});

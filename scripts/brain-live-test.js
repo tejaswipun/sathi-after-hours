@@ -2,8 +2,8 @@
 // Usage: node scripts/brain-live-test.js
 import 'dotenv/config';
 process.env.SESSION_SECRET ||= 'x'; process.env.ADMIN_PASSWORD ||= 'x';
-const { buildSystem, tools } = await import('../src/brain.js');
-const { callClaude } = await import('../src/llm.js');
+const { buildSystemBlocks, tools } = await import('../src/brain.js');
+const { callClaude, usageCost } = await import('../src/llm.js');
 
 const client = {
   business_name: 'Himalayan Test Treks', assistant_name: 'Anjali', vertical: 'trekking', whatsapp: '+977 9800000000',
@@ -12,7 +12,8 @@ const client = {
   payment: 'Bank transfer, Payoneer', cancellation: '30 days before: full refund minus USD 100. Later: 50%.',
   brain_dump: 'Guide Ram has 15 years experience. Vegetarian meals always available.',
 };
-const system = buildSystem(client, []);
+const system = buildSystemBlocks(client, []);
+const spend = { usd: 0, cacheReads: 0, calls: 0 };
 
 async function chat(turns) {
   const msgs = []; const log = [];
@@ -20,6 +21,9 @@ async function chat(turns) {
     msgs.push({ role: 'user', content: t });
     for (let i = 0; i < 3; i++) {
       const r = await callClaude({ system, messages: msgs, tools });
+      spend.calls += 1;
+      spend.usd += usageCost(r.usage);
+      spend.cacheReads += r.usage?.cache_read_input_tokens || 0;
       const text = r.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
       const uses = r.content.filter((b) => b.type === 'tool_use');
       uses.forEach((u) => log.push(`TOOL ${u.name} ${JSON.stringify(u.input)}`));
@@ -46,3 +50,4 @@ for (const [name, turns] of Object.entries(scenarios)) {
   console.log(`\n===== ${name}`);
   console.log(await chat(turns));
 }
+console.log(`\n--- spend: ${spend.calls} calls, $${spend.usd.toFixed(4)}, cache reads ${spend.cacheReads} tok`);

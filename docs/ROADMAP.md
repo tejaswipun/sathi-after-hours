@@ -2,6 +2,22 @@
 
 Each phase ends in a gate. Miss the gate → fix the cause, don't add features.
 
+## Audit 2026-12-13 (supersedes the table below where they conflict)
+| # | Sev | Problem | Status |
+|---|---|---|---|
+| A1 | Blocker | Live build ≠ repo (live chat page has `handoff-btns`, `/onboarding` 404s live) | open — deploy from git via render.yaml |
+| A2 | Blocker | **ANTHROPIC_API_KEY rejected (401)** — every chat fails silently | open — needs a new key from the console |
+| A3 | Blocker | No email provider configured — leads saved, nobody emailed | open — Resend key + verified domain |
+| A4 | Blocker | No `create table clients` in schema — fresh DB cannot bootstrap | fixed 2026-12-13 |
+| A5 | High | No `widget.js` — "live on your site in 2 minutes" was not implementable | fixed 2026-12-13 |
+| A6 | High | Plan sold with another plan's cap (Growth 3,000 → got 1,000) | fixed 2026-12-13 |
+| A7 | High | Cost per reply unknown and uncapped; history counted in turns | fixed 2026-12-13 (caching + char budget + cost_usd) |
+| A8 | High | No morning digest job, though it is core owner value | fixed 2026-12-13 |
+| A9 | Med | CORS `*` answered on owner/admin routes | fixed 2026-12-13 |
+| A10 | Med | Tool-loop exhaustion returned a Nepali apology to English customers | fixed 2026-12-13 |
+| A11 | Med | `flag_unanswered` ILIKE wildcards matched the wrong row | fixed 2026-12-13 |
+| A12 | High | No URL → auto-built profile (`services/extract.js` absent) | open — blocks the demo-first motion |
+
 ## Bug / risk table (from audit 2026-10-21)
 | # | Sev | Problem | Status |
 |---|---|---|---|

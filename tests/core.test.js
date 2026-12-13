@@ -7,10 +7,13 @@ import { fileURLToPath } from 'node:url';
 Object.assign(process.env, {
   ANTHROPIC_API_KEY: 'x', SUPABASE_URL: 'http://127.0.0.1:9', SUPABASE_SERVICE_KEY: 'x',
   SESSION_SECRET: 'test-secret-test-secret', ADMIN_PASSWORD: 'pw-test',
+  PREFLIGHT: 'false', ENABLE_DIGEST: 'false',
 });
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { sign, verify, hashPin, checkPin, newPin, safeEqual } = await import('../src/auth.js');
-const { buildSystem } = await import('../src/brain.js');
+const { buildSystem, buildSystemBlocks } = await import('../src/brain.js');
+const { planOf, PLANS } = await import('../src/config.js');
+const { usageCost } = await import('../src/llm.js');
 
 test('signed tokens verify, tamper and expiry fail', () => {
   const t = sign({ role: 'owner', cid: 'a1' }, 60);
@@ -41,6 +44,30 @@ test('brain: profile filled, no leftover placeholders, injection not re-expanded
   assert.match(p, /You are an AI assistant/);
 });
 
+test('brain: system prompt is cacheable and unchanged as a string', () => {
+  const client = { business_name: 'Himalayan Treks', assistant_name: 'Anjali', vertical: 'trekking', services: 'EBC' };
+  const blocks = buildSystemBlocks(client, []);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].type, 'text');
+  assert.deepEqual(blocks[0].cache_control, { type: 'ephemeral' });
+  assert.equal(blocks[0].text, buildSystem(client, []));
+});
+
+test('plans: a plan always carries its own cap', () => {
+  assert.equal(planOf('starter').cap, 1000);
+  assert.equal(planOf('growth').cap, 3000);
+  assert.equal(planOf('pro').cap, 3000);
+  assert.equal(planOf('nonsense').cap, PLANS.growth.cap); // unknown plan never yields a free cap
+});
+
+test('cost: a reply is priced, and caching must lower it', () => {
+  const plain = usageCost({ input_tokens: 8000, output_tokens: 400 });
+  const cached = usageCost({ input_tokens: 1000, cache_read_input_tokens: 7000, output_tokens: 400 });
+  assert.ok(plain > cached, 'cache read must be cheaper than raw input');
+  assert.ok(Math.abs(plain - 0.01) < 0.001, `expected ~$0.010 per reply, got ${plain}`);
+  assert.ok(cached < plain * 0.5, 'caching should at least halve the input cost');
+});
+
 test('server: auth walls, validation, static safety', async () => {
   const port = 3999;
   const srv = spawn(process.execPath, ['src/server.js'], { cwd: root, env: { ...process.env, PORT: String(port) } });
@@ -49,7 +76,11 @@ test('server: auth walls, validation, static safety', async () => {
   const j = (u, o) => fetch(base + u, o).then(async (r) => ({ s: r.status, b: await r.text() }));
   try {
     assert.equal((await j('/api/test')).s, 200);
+    assert.equal((await j('/health')).s, 200);
+    assert.equal((await j('/widget.js')).s, 200);
     assert.equal((await j('/api/admin/clients')).s, 401);
+    assert.equal((await j('/api/admin/paid/abc', { method: 'POST' })).s, 401);
+    assert.equal((await j('/api/admin/plan/abc', { method: 'POST' })).s, 401);
     assert.equal((await j('/api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"password":"nope"}' })).s, 401);
     const ok = await j('/api/admin/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"password":"pw-test"}' });
     assert.equal(ok.s, 200);

@@ -1,7 +1,38 @@
--- Sathi target schema (Supabase / Postgres). Source of truth for tables.
--- Apply in Phase 1 as migrations. Existing `clients` table is ALTERed, not recreated.
+-- Sathi schema (Supabase / Postgres). Source of truth for tables. Idempotent: safe to re-run.
+-- A fresh Supabase project can be bootstrapped from this file alone — `clients` is created here,
+-- and the ALTERs below only fill in columns an older database is missing.
 
--- ===== CLIENTS (existing table — columns to add) =====
+-- ===== CLIENTS =====
+create table if not exists clients (
+  client_id text primary key,
+  link_name text,
+  business_name text not null,
+  owner_name text,
+  owner_email text,
+  assistant_name text default 'Sathi',
+  whatsapp text,
+  services text,
+  pricing text,
+  location text,
+  hours text,
+  payment text,
+  cancellation text,
+  brain_dump text,
+  plan text not null default 'growth' check (plan in ('trial','starter','growth','pro')),
+  vertical text not null default 'trekking',
+  pin text,                                   -- legacy plain PIN column, holds '******'
+  pin_hash text,
+  active boolean not null default true,
+  trial_ends_at timestamptz,
+  next_payment_date date,
+  monthly_reply_cap int not null default 1000,
+  alert_channel text not null default 'email',
+  telegram_chat_id text,
+  website_url text,
+  facebook_url text,
+  created_at timestamptz not null default now()
+);
+
 create unique index if not exists clients_client_id_key on clients(client_id);  -- needed for foreign keys below
 alter table clients add column if not exists vertical text not null default 'trekking'
   check (vertical in ('trekking'));                       -- extend when a new brains/verticals file ships
@@ -37,10 +68,12 @@ create table if not exists messages (
   role text not null check (role in ('user','assistant')),
   content text not null,
   input_tokens int, output_tokens int,
+  cost_usd numeric(10,6),                -- what this reply actually cost; margin per client
   created_at timestamptz not null default now()
 );
 create index if not exists messages_conv_idx on messages(conversation_id, created_at);
 create index if not exists messages_client_month_idx on messages(client_id, created_at);
+alter table messages add column if not exists cost_usd numeric(10,6);
 
 -- ===== LEADS =====
 create table if not exists leads (

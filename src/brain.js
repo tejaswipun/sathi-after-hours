@@ -40,6 +40,13 @@ export function buildSystem(client, learned = []) {
   return core.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in vars ? vars[k] : m));
 }
 
+// The system prompt is identical for every turn of a client's conversation, so it is the
+// cheapest thing we can cache. Cached input reads cost ~10% of normal input price.
+// Below the provider's minimum cacheable length this is silently ignored — never an error.
+export function buildSystemBlocks(client, learned = []) {
+  return [{ type: 'text', text: buildSystem(client, learned), cache_control: { type: 'ephemeral' } }];
+}
+
 export const tools = [
   {
     name: 'save_lead',
