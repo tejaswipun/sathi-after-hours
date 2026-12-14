@@ -5,12 +5,13 @@ import { rateLimit } from '../middleware/rateLimit.js';
 
 const router = Router();
 const s = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
-const EDITABLE = { services: 3000, pricing: 3000, location: 300, hours: 300, payment: 500, cancellation: 1000, brain_dump: 5000, whatsapp: 40, owner_email: 120, telegram_chat_id: 40 };
+const EDITABLE = { services: 3000, pricing: 3000, location: 300, hours: 300, payment: 500, cancellation: 1000, brain_dump: 5000, whatsapp: 40, alert_phone: 20, owner_email: 120, telegram_chat_id: 40 };
 
 const view = (c) => ({
   client_id: c.client_id, business_name: c.business_name, whatsapp: c.whatsapp, active: c.active, plan: c.plan,
   services: c.services, pricing: c.pricing, location: c.location, hours: c.hours, payment: c.payment,
   cancellation: c.cancellation, brain_dump: c.brain_dump, owner_email: c.owner_email, telegram_chat_id: c.telegram_chat_id,
+  alert_phone: c.alert_phone,
   trial_ends_at: c.trial_ends_at, next_payment_date: c.next_payment_date,
 });
 

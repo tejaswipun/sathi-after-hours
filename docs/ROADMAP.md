@@ -19,6 +19,10 @@ Each phase ends in a gate. Miss the gate → fix the cause, don't add features.
 | A12 | High | No URL → auto-built profile (`services/extract.js` absent) | fixed 2026-12-14 — verified against real trekking sites |
 | A13 | High | Product was trekking-only; no way to serve another industry | fixed 2026-12-14 — education + hotel + generic verticals, picker in onboarding |
 | A14 | Med | No second model provider — one dead key takes the whole product down | open — `llm.js` takes a model per call; add a fallback provider when there are 20 clients |
+| A15 | High | Leads only reached the owner by email — not the channel Nepal actually uses | fixed 2026-12-14 — SMS alert (Sparrow) to the owner's phone + one-tap WhatsApp reply link |
+| A16 | High | Product only lived on websites; Nepali businesses live on Facebook | fixed 2026-12-14 — Messenger webhook + shared conversation pipeline; needs a Meta app to go live |
+| A17 | High | No public front door; `/` redirected straight to a form | fixed 2026-12-14 — landing page at `/` with pricing + demo |
+| A18 | Med | Product described as an "AI chatbot" — competes on technology, invites the robot objection | fixed 2026-12-14 — repositioned to "after-hours receptionist" everywhere |
 
 ## Bug / risk table (from audit 2026-10-21)
 | # | Sev | Problem | Status |

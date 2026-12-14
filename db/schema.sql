@@ -27,6 +27,9 @@ create table if not exists clients (
   next_payment_date date,
   monthly_reply_cap int not null default 1000,
   alert_channel text not null default 'email',
+  alert_phone text,                         -- owner's mobile for SMS alerts (falls back to whatsapp)
+  messenger_page_id text,                   -- Facebook Page id this client's Messenger bot answers on
+  messenger_page_token text,                -- Page access token (secret; server-side only)
   telegram_chat_id text,
   website_url text,
   facebook_url text,
@@ -41,7 +44,13 @@ alter table clients drop constraint if exists clients_vertical_check;
 alter table clients add constraint clients_vertical_check check (vertical in ('trekking','education','hotel','generic'));
 alter table clients add column if not exists owner_email text;
 alter table clients add column if not exists alert_channel text not null default 'email'
-  check (alert_channel in ('email','telegram','whatsapp'));
+  check (alert_channel in ('email','telegram','whatsapp','sms'));
+alter table clients drop constraint if exists clients_alert_channel_check;
+alter table clients add constraint clients_alert_channel_check check (alert_channel in ('email','telegram','whatsapp','sms'));
+alter table clients add column if not exists alert_phone text;
+alter table clients add column if not exists messenger_page_id text;
+alter table clients add column if not exists messenger_page_token text;
+create unique index if not exists clients_messenger_page_idx on clients(messenger_page_id) where messenger_page_id is not null;
 alter table clients add column if not exists telegram_chat_id text;
 alter table clients add column if not exists website_url text;
 alter table clients add column if not exists facebook_url text;

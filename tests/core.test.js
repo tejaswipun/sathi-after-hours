@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +9,7 @@ Object.assign(process.env, {
   ANTHROPIC_API_KEY: 'x', SUPABASE_URL: 'http://127.0.0.1:9', SUPABASE_SERVICE_KEY: 'x',
   SESSION_SECRET: 'test-secret-test-secret', ADMIN_PASSWORD: 'pw-test',
   PREFLIGHT: 'false', ENABLE_DIGEST: 'false',
+  FB_VERIFY_TOKEN: 'verify-me', FB_APP_SECRET: 'test-secret',
 });
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { sign, verify, hashPin, checkPin, newPin, safeEqual } = await import('../src/auth.js');
@@ -15,6 +17,9 @@ const { buildSystem, buildSystemBlocks } = await import('../src/brain.js');
 const { planOf, PLANS } = await import('../src/config.js');
 const { usageCost } = await import('../src/llm.js');
 const { normalizeUrl, isPrivateHost, htmlToText, extractLinks, sanitizeProfile } = await import('../src/services/extract.js');
+const { normalizeNepaliPhone } = await import('../src/services/sms.js');
+const { leadSms } = await import('../src/services/alerts.js');
+const { validSignature } = await import('../src/routes/messenger.js');
 
 test('signed tokens verify, tamper and expiry fail', () => {
   const t = sign({ role: 'owner', cid: 'a1' }, 60);
@@ -104,6 +109,29 @@ test('extract: profile is sanitised and unknown verticals fall back to generic',
   assert.equal(sanitizeProfile({}).vertical, 'generic');
 });
 
+test('sms: phone formats normalise to 10 digits; the alert fits one segment', () => {
+  for (const n of ['9801234567', '09801234567', '+9779801234567', '9779801234567', '980-123-4567']) {
+    assert.equal(normalizeNepaliPhone(n), '9801234567', `${n} should normalise`);
+  }
+  assert.equal(normalizeNepaliPhone('12345'), null);
+  assert.equal(normalizeNepaliPhone(''), null);
+  const msg = leadSms({ business_name: 'Himalayan Treks' }, {
+    name: 'Anna Schmidt', phone: '+49 151 12345678', service: 'Everest Base Camp 14 days', preferred_dates: '12 March',
+  });
+  assert.ok(msg.length <= 160, `sms too long: ${msg.length}`);
+  assert.ok(msg.includes('Anna Schmidt'));
+  assert.ok(msg.includes('wa.me/4915112345678'));
+});
+
+test('messenger: webhook signature must match the raw body', () => {
+  const raw = Buffer.from('{"object":"page"}');
+  const sig = 'sha256=' + crypto.createHmac('sha256', 'test-secret').update(raw).digest('hex');
+  assert.equal(validSignature(raw, sig), true);
+  assert.equal(validSignature(raw, sig.replace(/.$/, '0')), false);
+  assert.equal(validSignature(raw, ''), false);
+  assert.equal(validSignature(raw, 'sha256=deadbeef'), false);
+});
+
 test('server: auth walls, validation, static safety', async () => {
   const port = 3999;
   const srv = spawn(process.execPath, ['src/server.js'], { cwd: root, env: { ...process.env, PORT: String(port) } });
@@ -114,6 +142,17 @@ test('server: auth walls, validation, static safety', async () => {
     assert.equal((await j('/api/test')).s, 200);
     assert.equal((await j('/health')).s, 200);
     assert.equal((await j('/widget.js')).s, 200);
+    // landing page is the public front door
+    const landing = await j('/');
+    assert.equal(landing.s, 200);
+    assert.ok(landing.b.includes('after-hours'), 'landing page carries the repositioned category');
+    // messenger webhook: handshake + signature gate
+    assert.equal((await j('/webhook/messenger?hub.mode=subscribe&hub.verify_token=wrong&hub.challenge=x')).s, 403);
+    const hs = await j('/webhook/messenger?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=abc123');
+    assert.equal(hs.s, 200);
+    assert.equal(hs.b, 'abc123');
+    const unsigned = await fetch(`${base}/webhook/messenger`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"object":"page"}' });
+    assert.equal(unsigned.status, 403);
     assert.equal((await j('/api/admin/clients')).s, 401);
     assert.equal((await j('/api/admin/paid/abc', { method: 'POST' })).s, 401);
     assert.equal((await j('/api/admin/plan/abc', { method: 'POST' })).s, 401);

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sathi — the after-hours receptionist for Nepali businesses</title>
+<meta name="description" content="Sathi answers your customers when you're closed, collects their name and number, and sends the enquiry straight to your phone.">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#1a2744; --navy-deep:#111c33; --gold:#c8922a; --gold-light:#e4b45a; --snow:#f4f1eb; --mist:#e8e4db; --ink:#2a2a2a; --muted:#6b7280; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; color:var(--ink); background:var(--snow); line-height:1.6; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+
+  nav { display:flex; align-items:center; justify-content:space-between; padding:22px 0; }
+  .logo { font-family:'Playfair Display',serif; font-weight:700; font-size:22px; letter-spacing:2px; color:var(--navy); }
+  .nav-links { display:flex; align-items:center; gap:22px; font-size:14px; }
+  .nav-links a { text-decoration:none; color:var(--navy); opacity:.75; }
+  .nav-links a:hover { opacity:1; }
+  .btn { display:inline-block; text-decoration:none; border-radius:12px; font-weight:600; font-size:15px; padding:14px 26px; transition:transform .15s ease, box-shadow .15s ease; }
+  .btn:hover { transform:translateY(-1px); }
+  .btn-gold { background:linear-gradient(135deg,var(--gold),var(--gold-light)); color:var(--navy-deep); box-shadow:0 8px 22px rgba(200,146,42,.35); }
+  .btn-navy { background:var(--navy); color:#fff; }
+  .btn-ghost { border:1.5px solid rgba(26,39,68,.25); color:var(--navy); padding:12px 22px; }
+  .btn-sm { padding:10px 18px; font-size:14px; border-radius:10px; }
+
+  .hero { background:radial-gradient(ellipse 70% 60% at 50% 0%, #1e2d4f 0%, var(--navy-deep) 70%); color:#fff; padding:70px 0 90px; position:relative; overflow:hidden; }
+  .hero::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 40% 50% at 85% 20%, rgba(200,146,42,.14), transparent 60%); pointer-events:none; }
+  .hero .wrap { position:relative; z-index:1; display:grid; grid-template-columns:1.05fr .95fr; gap:56px; align-items:center; }
+  .eyebrow { display:inline-block; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold-light); font-weight:600; margin-bottom:18px; }
+  h1 { font-family:'Playfair Display',serif; font-size:46px; line-height:1.15; font-weight:600; margin-bottom:20px; }
+  h1 em { color:var(--gold-light); font-style:normal; }
+  .hero p.lead { font-size:17px; color:rgba(255,255,255,.78); max-width:520px; margin-bottom:30px; }
+  .hero-cta { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+  .hero-note { font-size:13px; color:rgba(255,255,255,.55); margin-top:14px; }
+
+  /* Demo card */
+  .demo-card { background:var(--snow); border-radius:22px; overflow:hidden; box-shadow:0 30px 70px rgba(0,0,0,.45), 0 0 0 1px rgba(200,146,42,.2); }
+  .demo-head { background:linear-gradient(135deg,#111c33,#1a2744); padding:14px 18px; display:flex; align-items:center; gap:12px; }
+  .demo-avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--gold),var(--gold-light)); display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-weight:700; color:var(--navy-deep); font-size:15px; }
+  .demo-name { font-size:14px; font-weight:600; color:#fff; }
+  .demo-status { font-size:11.5px; color:var(--gold-light); display:flex; align-items:center; gap:6px; }
+  .dot { width:7px; height:7px; border-radius:50%; background:#4ade80; }
+  .demo-body { height:360px; padding:18px 16px; overflow-y:auto; display:flex; flex-direction:column; gap:10px; background:var(--snow); }
+  .bubble { max-width:82%; padding:10px 14px; border-radius:16px; font-size:13.5px; line-height:1.5; }
+  .bubble.bot { background:#fff; align-self:flex-start; border-bottom-left-radius:5px; box-shadow:0 2px 8px rgba(0,0,0,.07); }
+  .bubble.user { background:var(--navy); color:#fff; align-self:flex-end; border-bottom-right-radius:5px; }
+  .demo-body iframe { width:100%; height:100%; border:0; }
+  .demo-foot { padding:10px 16px 14px; background:#fff; font-size:11.5px; color:var(--muted); text-align:center; border-top:1px solid var(--mist); }
+
+  section { padding:78px 0; }
+  .sec-label { font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); font-weight:700; margin-bottom:12px; }
+  h2 { font-family:'Playfair Display',serif; font-size:34px; font-weight:600; color:var(--navy); margin-bottom:14px; line-height:1.2; }
+  .sec-sub { color:var(--muted); max-width:600px; margin-bottom:44px; font-size:16px; }
+
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .step { background:#fff; border:1px solid var(--mist); border-radius:18px; padding:26px; }
+  .step-num { width:34px; height:34px; border-radius:50%; background:var(--navy); color:var(--gold-light); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; margin-bottom:16px; font-family:'Playfair Display',serif; }
+  .step h3 { font-size:17px; color:var(--navy); margin-bottom:8px; }
+  .step p { font-size:14.5px; color:var(--muted); }
+
+  .features { display:grid; grid-template-columns:repeat(2,1fr); gap:18px; }
+  .feature { background:#fff; border:1px solid var(--mist); border-radius:16px; padding:24px; display:flex; gap:14px; }
+  .feature .ico { width:40px; height:40px; border-radius:11px; background:#f4f1eb; display:flex; align-items:center; justify-content:center; font-size:19px; flex-shrink:0; }
+  .feature h3 { font-size:15.5px; color:var(--navy); margin-bottom:5px; }
+  .feature p { font-size:14px; color:var(--muted); }
+
+  .dark { background:var(--navy-deep); color:#fff; }
+  .dark h2 { color:#fff; }
+  .dark .sec-sub { color:rgba(255,255,255,.65); }
+  .dark .feature { background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.1); }
+  .dark .feature h3 { color:#fff; }
+  .dark .feature p { color:rgba(255,255,255,.65); }
+  .dark .feature .ico { background:rgba(200,146,42,.15); }
+
+  .who { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+  .who-card { border:1px solid var(--mist); border-radius:16px; padding:24px; background:#fff; }
+  .who-card h3 { color:var(--navy); font-size:16px; margin-bottom:6px; }
+  .who-card p { font-size:14px; color:var(--muted); }
+
+  .pricing { display:grid; grid-template-columns:repeat(2,1fr); gap:22px; max-width:760px; margin:0 auto; }
+  .plan { background:#fff; border:1px solid var(--mist); border-radius:20px; padding:30px; }
+  .plan.featured { border:2px solid var(--gold); box-shadow:0 18px 40px rgba(200,146,42,.14); position:relative; }
+  .plan .tag { position:absolute; top:-13px; left:50%; transform:translateX(-50%); background:var(--gold); color:var(--navy-deep); font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:4px 14px; border-radius:20px; }
+  .plan h3 { font-size:15px; letter-spacing:1px; text-transform:uppercase; color:var(--gold); margin-bottom:10px; }
+  .price { font-family:'Playfair Display',serif; font-size:38px; color:var(--navy); font-weight:600; }
+  .price span { font-size:14px; color:var(--muted); font-family:'DM Sans',sans-serif; font-weight:400; }
+  .plan ul { list-style:none; margin:20px 0 24px; font-size:14.5px; color:var(--ink); }
+  .plan li { padding:7px 0 7px 26px; position:relative; }
+  .plan li::before { content:'✓'; position:absolute; left:0; color:var(--gold); font-weight:700; }
+  .plan .btn { width:100%; text-align:center; }
+  .pricing-note { text-align:center; font-size:13.5px; color:var(--muted); margin-top:22px; }
+
+  .faq { max-width:760px; margin:0 auto; }
+  .faq details { border-bottom:1px solid var(--mist); padding:18px 0; }
+  .faq summary { cursor:pointer; font-weight:600; color:var(--navy); font-size:16px; list-style:none; display:flex; justify-content:space-between; gap:16px; }
+  .faq summary::-webkit-details-marker { display:none; }
+  .faq summary::after { content:'+'; color:var(--gold); font-size:20px; line-height:1; }
+  .faq details[open] summary::after { content:'–'; }
+  .faq p { margin-top:12px; color:var(--muted); font-size:15px; }
+
+  .final { text-align:center; padding:90px 0; }
+  .final h2 { font-size:38px; margin-bottom:14px; }
+  .final p { color:var(--muted); margin-bottom:30px; }
+
+  footer { padding:30px 0 44px; text-align:center; font-size:13px; color:var(--muted); }
+
+  @media (max-width:900px) {
+    .hero .wrap { grid-template-columns:1fr; gap:44px; }
+    h1 { font-size:36px; }
+    .steps, .who, .features { grid-template-columns:1fr; }
+    .pricing { grid-template-columns:1fr; }
+    .nav-links .hide-sm { display:none; }
+    h2 { font-size:28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav>
+    <div class="logo">SATHI</div>
+    <div class="nav-links">
+      <a href="#how" class="hide-sm">How it works</a>
+      <a href="#pricing" class="hide-sm">Pricing</a>
+      <a href="#faq" class="hide-sm">Questions</a>
+      <a href="/onboarding" class="btn btn-gold btn-sm">Start free</a>
+    </div>
+  </nav>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">After-hours receptionist</span>
+      <h1>You wake up. The enquiry is <em>already answered</em> — and the customer's number is on your phone.</h1>
+      <p class="lead">Sathi answers your customers on your website, day or night. It collects their name, number and what they want, and sends the enquiry straight to your phone in seconds.</p>
+      <div class="hero-cta">
+        <a href="/onboarding" class="btn btn-gold">Build yours from your website</a>
+        <a href="#how" class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.25);">See how it works</a>
+      </div>
+      <div class="hero-note">14-day free trial · No card needed · Live in 2 minutes</div>
+    </div>
+
+    <div class="demo-card">
+      <div class="demo-head">
+        <div class="demo-avatar">A</div>
+        <div>
+          <div class="demo-name">Anjali · Himalayan Treks</div>
+          <div class="demo-status"><span class="dot"></span> Online · 2:14 AM</div>
+        </div>
+      </div>
+      <div class="demo-body" id="demoBody"></div>
+      <div class="demo-foot">This is a real conversation with Sathi. Ask it anything.</div>
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-label">How it works</div>
+    <h2>Three steps. Two minutes. No technical work.</h2>
+    <div class="sec-sub">If you have a website, you have everything Sathi needs.</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Paste your website</h3>
+        <p>Sathi reads your site and learns your services, prices and policies. No typing, no forms to fill from scratch.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Check what it learned</h3>
+        <p>We show you exactly what Sathi picked up. Correct anything that's wrong. Nothing goes live until you say so.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>Paste one line on your site</h3>
+        <p>A small chat button appears on your website. From then on, every enquiry is answered and sent to your phone.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dark">
+  <div class="wrap">
+    <div class="sec-label">What you get</div>
+    <h2>An enquiry at 2 AM, handled before you wake up.</h2>
+    <div class="sec-sub">Sathi doesn't just chat. It does the job a good receptionist does.</div>
+    <div class="features">
+      <div class="feature">
+        <div class="ico">⚡</div>
+        <div><h3>Instant answers, day or night</h3><p>Prices, inclusions, dates, policies — answered from your own information, in the customer's language. It never makes up a price or confirms a booking.</p></div>
+      </div>
+      <div class="feature">
+        <div class="ico">📲</div>
+        <div><h3>The enquiry lands on your phone</h3><p>Name, number, what they want, when — sent by SMS and email within seconds, with a one-tap link to reply on WhatsApp.</p></div>
+      </div>
+      <div class="feature">
+        <div class="ico">🌅</div>
+        <div><h3>A morning summary</h3><p>Every morning at 8, a short message: how many conversations, how many enquiries, and which questions need your answer.</p></div>
+      </div>
+      <div class="feature">
+        <div class="ico">🧠</div>
+        <div><h3>It learns your answers</h3><p>When Sathi doesn't know something, it asks you once. You answer, and it remembers forever. It gets better every week.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="sec-label">Who it's for</div>
+    <h2>Built for businesses that get enquiries while they sleep.</h2>
+    <div class="sec-sub">If a single customer is worth more than a few thousand rupees, one recovered enquiry pays for Sathi for months.</div>
+    <div class="who">
+      <div class="who-card"><h3>Trekking &amp; tour agencies</h3><p>Foreign travellers write in the evening — which is the middle of your night. Sathi answers them before your competitor wakes up.</p></div>
+      <div class="who-card"><h3>Hotels &amp; guesthouses</h3><p>Guests ask about rooms, pickup and prices at all hours. Sathi answers and sends you the booking details.</p></div>
+      <div class="who-card"><h3>Consultancies &amp; clinics</h3><p>Dozens of the same questions every day. Sathi handles them and books the serious ones into your list.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" style="background:#fff;border-top:1px solid var(--mist);border-bottom:1px solid var(--mist);">
+  <div class="wrap">
+    <div style="text-align:center;">
+      <div class="sec-label">Pricing</div>
+      <h2>Less than one day of a guide's wage.</h2>
+      <div class="sec-sub" style="margin-left:auto;margin-right:auto;">14 days free. No card. Cancel any time.</div>
+    </div>
+    <div class="pricing">
+      <div class="plan">
+        <h3>Starter</h3>
+        <div class="price">NPR 2,500<span> /month</span></div>
+        <ul>
+          <li>Website chat button</li>
+          <li>Enquiry alerts by SMS &amp; email</li>
+          <li>Morning summary</li>
+          <li>Learns your answers</li>
+          <li>Up to 1,000 replies / month</li>
+        </ul>
+        <a href="/onboarding" class="btn btn-ghost">Start free trial</a>
+      </div>
+      <div class="plan featured">
+        <div class="tag">Most popular</div>
+        <h3>Growth</h3>
+        <div class="price">NPR 5,000<span> /month</span></div>
+        <ul>
+          <li>Everything in Starter</li>
+          <li>Up to 3,000 replies / month</li>
+          <li>Messenger &amp; Instagram (coming)</li>
+          <li>Priority support</li>
+        </ul>
+        <a href="/onboarding" class="btn btn-gold">Start free trial</a>
+      </div>
+    </div>
+    <div class="pricing-note">Pay 10 months, get 12 — annual prepay available.</div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="faq">
+      <div class="sec-label" style="text-align:center;">Questions</div>
+      <h2 style="text-align:center;margin-bottom:40px;">The things owners ask us</h2>
+
+      <details open>
+        <summary>Will it make up prices or promise things I didn't agree to?</summary>
+        <p>No. Sathi only answers from the information you give it — your website, your prices, your policies. If it doesn't know something, it says the team will confirm and asks for the customer's contact details. It never confirms a booking, never offers a discount, and never invents a price.</p>
+      </details>
+      <details>
+        <summary>Will my customers know it's not a person?</summary>
+        <p>It introduces itself as your assistant. If a customer asks directly, it says plainly that it is an AI and that your team personally confirms every booking. It never pretends to be human.</p>
+      </details>
+      <details>
+        <summary>What if a customer asks something it can't answer?</summary>
+        <p>Sathi records the question and still asks for the customer's contact details, so you don't lose the enquiry. The question appears in your dashboard — you answer it once, and Sathi knows the answer forever.</p>
+      </details>
+      <details>
+        <summary>Do I need a website?</summary>
+        <p>It works best with a website. If you don't have one, you still get a chat link you can share on Facebook, Instagram or a QR code — but the chat button on your own site is where it works hardest.</p>
+      </details>
+      <details>
+        <summary>How long does setup take?</summary>
+        <p>About two minutes. Paste your website, check what Sathi learned, and copy one line of code onto your site. If you get stuck, reply to the welcome email.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Your next customer is messaging you tonight.</h2>
+    <p>Be awake for it — without being awake.</p>
+    <a href="/onboarding" class="btn btn-gold" style="font-size:16px;padding:16px 34px;">Build your receptionist — free</a>
+  </div>
+</section>
+
+<footer>Sathi · the after-hours receptionist for Nepali businesses</footer>
+
+<script>
+  // Demo: if a demo client is configured, embed the real chat. Otherwise play a scripted sample.
+  (function () {
+    var DEMO = '{{DEMO_CLIENT_ID}}';
+    var body = document.getElementById('demoBody');
+    if (DEMO) {
+      var f = document.createElement('iframe');
+      f.src = '/chat/' + encodeURIComponent(DEMO) + '?embed=1';
+      f.title = 'Sathi demo';
+      body.appendChild(f);
+      return;
+    }
+    var script = [
+      { who: 'bot', text: "Namaste! I'm Anjali, Himalayan Treks' assistant. How can I help?" },
+      { who: 'user', text: 'Hi, how much is the Everest Base Camp trek for 2 people in March?' },
+      { who: 'bot', text: 'Everest Base Camp is 14 days, USD 1,450 per person — that includes permits, guide, porter and lodges. March is a great month for it.' },
+      { who: 'user', text: 'Sounds good. Can you send me details?' },
+      { who: 'bot', text: "Of course — what's your name and WhatsApp number? I'll pass it to the team and they'll confirm everything with you." },
+      { who: 'user', text: 'Anna Schmidt, +49 151 12345678' },
+      { who: 'bot', text: "Thank you Anna! I've passed this to our team. They'll contact you shortly 🙏" }
+    ];
+    var i = 0;
+    function next() {
+      if (i >= script.length) {
+        setTimeout(function () { body.innerHTML = ''; i = 0; next(); }, 5200);
+        return;
+      }
+      var m = script[i++];
+      var b = document.createElement('div');
+      b.className = 'bubble ' + m.who;
+      b.textContent = m.text;
+      body.appendChild(b);
+      body.scrollTop = body.scrollHeight;
+      setTimeout(next, m.who === 'bot' ? 1500 : 1100);
+    }
+    next();
+  })();
+</script>
+</body>
+</html>

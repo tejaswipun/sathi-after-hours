@@ -28,7 +28,7 @@ brains/core.md       rules every Sathi bot follows (all clients, all verticals)
 brains/verticals/    industry knowledge layered on top of core (trekking.md, _template.md)
 db/schema.sql        database schema — run in Supabase SQL editor (idempotent)
 src/                 server code (config, db, auth, brain, llm, preflight, routes/, services/, jobs/, middleware/)
-public/              the only folder served to browsers: chat · onboarding · edit · admin · widget.js
+public/              the only folder served to browsers: landing · chat · onboarding · edit · admin · widget.js
 tests/               node --test tests/core.test.js
 scripts/             brain-live-test.js (real-model check, costs cents)
 
@@ -47,17 +47,16 @@ scripts/             brain-live-test.js (real-model check, costs cents)
 - Every shipped change → one line in docs/CHANGELOG.md; bug fixed → tick it in docs/ROADMAP.md.
 
 ## Current status (update at end of every session)
-- 2026-12-14 · URL → profile extraction shipped (`POST /api/onboard/extract`, onboarding fast path),
-  3 vertical packs live (trekking, education, hotel, generic), vertical picker in onboarding.
-  Scraper verified against real Nepali trekking sites. **LLM extraction not yet verified end-to-end —
-  the Anthropic key is still rejected.**
-- 2026-12-13 fix pass done and tested (10/10 pass). Schema bootstraps a fresh DB; plans own their caps;
-  system prompt cached; per-reply cost stored; widget.js shipped; digest job live; boot preflight.
-- **Not shippable yet — three external blockers, all outside the code:**
-  1. `ANTHROPIC_API_KEY` is rejected with 401. Every chat fails. Needs a fresh key.
-  2. No Resend key / verified sender → leads save but nobody is emailed.
-  3. Live Render build is not built from this repo. Deploy from git with render.yaml.
-- Then: run db/schema.sql in Supabase → set env vars on Render → push → check `/health` (it reports
-  both blockers) → `node scripts/brain-live-test.js` (costs cents).
-- Still missing for the sales motion: Messenger/Instagram/WhatsApp, payment collection.
+- 2026-12-14 · Repositioned to **after-hours receptionist**. Shipped: landing page at `/`, SMS lead
+  alerts (Sparrow), Messenger webhook + shared conversation pipeline, Pro plan removed from public page.
+  Tests 12/12.
+- **Messenger needs a Meta app from Bob** (developers.facebook.com → Messenger product → webhook
+  `https://HOST/webhook/messenger`, same token as FB_VERIFY_TOKEN). Review is the long pole — start it first.
+- **Not shippable yet — blockers outside the code:**
+  1. `ANTHROPIC_API_KEY` rejected with 401 (chat + extraction both fail).
+  2. No Resend key / verified sender, no SMS token → no alert reaches the owner.
+  3. Live Render build is not built from this repo (render.yaml ready).
+- 2026-12-14 · URL → profile extraction shipped; 3 vertical packs (education, hotel, generic).
+- Then: schema.sql in Supabase → env vars on Render → push → check `/health` (reports every channel) →
+  `node scripts/brain-live-test.js`.
 - Old May 2026 files are only in git history (commit b05a173).

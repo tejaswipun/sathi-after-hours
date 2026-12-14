@@ -34,6 +34,16 @@ export const config = {
   alertFrom: process.env.LEAD_ALERT_FROM_EMAIL || '',
   adminAlertEmail: process.env.ADMIN_ALERT_EMAIL || '',
   telegramToken: process.env.TELEGRAM_BOT_TOKEN || '',
+  // SMS (Sparrow SMS v2 — Nepal). The channel that reaches an owner's phone without WhatsApp API.
+  smsToken: process.env.SMS_TOKEN || '',
+  smsFrom: process.env.SMS_FROM || '',
+  smsApiUrl: process.env.SMS_API_URL || 'https://api.sparrowsms.com/v2/sms/',
+  // Messenger (Meta) — one Facebook App, each client's Page connects with its own token.
+  fbVerifyToken: process.env.FB_VERIFY_TOKEN || '',
+  fbAppSecret: process.env.FB_APP_SECRET || '',
+  fbGraphVersion: process.env.FB_GRAPH_VERSION || 'v21.0',
+  // Client id used by the live demo on the landing page
+  demoClientId: process.env.DEMO_CLIENT_ID || '',
   trialDays: 14,
   // History is budgeted in characters, not turns. Twenty long turns used to cost more than the
   // client paid that day; this caps the worst case per reply.

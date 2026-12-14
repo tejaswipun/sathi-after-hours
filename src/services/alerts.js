@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { supabase } from '../db.js';
+import { sendSms } from './sms.js';
 
 export async function sendEmail(to, subject, text) {
   if (!config.resendKey || !config.alertFrom || !to.length) return false;
@@ -25,10 +26,18 @@ async function sendTelegram(chatId, text) {
   return true;
 }
 
-// Sends the lead to the owner (email / Telegram) and a copy to the Sathi admin. Never throws.
+// One-line SMS that fits a single segment (ASCII only — Nepali script doubles the cost).
+export function leadSms(client, lead) {
+  const bits = [lead.name, lead.phone, lead.service, lead.preferred_dates].filter(Boolean).join(', ');
+  const wa = lead.phone ? ` Reply: wa.me/${lead.phone.replace(/[^\d]/g, '')}` : '';
+  const text = `Sathi: New enquiry - ${bits}.${wa}`;
+  return text.length > 160 ? text.slice(0, 157) + '...' : text;
+}
+
+// Sends the lead to the owner (email / SMS / Telegram) and a copy to the Sathi admin. Never throws.
 export async function alertLead(client, lead, transcript) {
   const lines = [
-    `New lead for ${client.business_name}`,
+    `New enquiry for ${client.business_name}`,
     '',
     `Name: ${lead.name || '-'}`,
     `Phone/WhatsApp: ${lead.phone || '-'}`,
@@ -42,13 +51,18 @@ export async function alertLead(client, lead, transcript) {
   if (lead.phone) lines.push('', `Reply on WhatsApp: https://wa.me/${lead.phone.replace(/[^\d]/g, '')}`);
   lines.push('', '--- Chat ---', ...transcript.slice(-12).map((m) => `${m.role === 'user' ? 'Customer' : 'Assistant'}: ${m.content}`));
   const text = lines.join('\n');
-  const subject = `New lead: ${lead.name || 'Customer'} - ${client.business_name}`;
+  const subject = `New enquiry: ${lead.name || 'Customer'} - ${client.business_name}`;
 
   let sent = false;
   const emails = [client.owner_email, config.adminAlertEmail].filter(Boolean);
   try { sent = (await sendEmail([...new Set(emails)], subject, text)) || sent; } catch (e) { console.error('email alert failed:', e.message); }
   if (client.alert_channel === 'telegram' || client.telegram_chat_id) {
     try { sent = (await sendTelegram(client.telegram_chat_id, text.slice(0, 3900))) || sent; } catch (e) { console.error('telegram alert failed:', e.message); }
+  }
+  // The owner's phone is the channel that matters in Nepal: no app, no internet, arrives in seconds.
+  const phone = client.alert_phone || client.whatsapp;
+  if (phone) {
+    try { sent = (await sendSms(phone, leadSms(client, lead))) || sent; } catch (e) { console.error('sms alert failed:', e.message); }
   }
   if (!sent) console.warn(`⚠️ Lead ${lead.id} for ${client.client_id} saved but no alert channel is configured`);
   else await supabase.from('leads').update({ alerted_at: new Date().toISOString() }).eq('id', lead.id);
