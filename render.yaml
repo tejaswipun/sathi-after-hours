@@ -33,3 +33,21 @@ services:
         sync: false
       - key: TELEGRAM_BOT_TOKEN
         sync: false
+      - key: SMS_TOKEN
+        sync: false
+      - key: SMS_FROM
+        sync: false
+      - key: SMS_API_URL
+        value: https://api.sparrowsms.com/v2/sms/
+      - key: FB_VERIFY_TOKEN
+        sync: false
+      - key: FB_APP_SECRET
+        sync: false
+      - key: FB_PAGE_ID
+        sync: false
+      - key: FB_PAGE_TOKEN
+        sync: false
+      - key: DEMO_CLIENT_ID
+        value: sathiassistant5386
+      - key: FB_GRAPH_VERSION
+        value: v21.0

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:1080px; height:1080px; overflow:hidden; }
+  body {
+    background: radial-gradient(circle at 50% 35%, #22345a 0%, #111c33 70%);
+    display:flex; align-items:center; justify-content:center;
+  }
+  svg { width:1080px; height:1080px; display:block; }
+  .s { font-family:'Playfair Display', serif; font-weight:700; font-size:330px; fill:#111c33; }
+</style>
+</head>
+<body>
+  <svg viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#e8bb63"/>
+        <stop offset="1" stop-color="#c8922a"/>
+      </linearGradient>
+      <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
+        <feDropShadow dx="0" dy="24" stdDeviation="28" flood-color="#000" flood-opacity="0.35"/>
+      </filter>
+    </defs>
+    <circle cx="540" cy="540" r="504" fill="none" stroke="#e4b45a" stroke-opacity="0.16" stroke-width="2"/>
+    <path filter="url(#sh)" fill="url(#g)" d="M 400 270 H 680 A 150 150 0 0 1 830 420 V 640 A 150 150 0 0 1 680 790 H 540 L 405 895 L 455 790 H 400 A 150 150 0 0 1 250 640 V 420 A 150 150 0 0 1 400 270 Z"/>
+    <text class="s" x="540" y="646" text-anchor="middle">S</text>
+  </svg>
+</body>
+</html>

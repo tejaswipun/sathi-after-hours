@@ -62,6 +62,17 @@ alter table clients alter column pin drop not null;                      -- lega
 alter table clients add column if not exists created_at timestamptz not null default now();
 
 -- ===== CONVERSATIONS =====
+-- Databases created before the per-message model have an old conversations table
+-- (customer_message / bot_reply / handoff, bigint id). It cannot be altered into the
+-- shape below; it only ever held test rows, so drop it and let it be recreated.
+do $$ begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'conversations'
+               and column_name = 'customer_message') then
+    drop table conversations cascade;
+  end if;
+end $$;
+
 create table if not exists conversations (
   id uuid primary key default gen_random_uuid(),
   client_id text not null references clients(client_id) on delete cascade,
@@ -99,6 +110,7 @@ create table if not exists leads (
   created_at timestamptz not null default now()
 );
 create index if not exists leads_client_idx on leads(client_id, created_at desc);
+alter table leads add column if not exists conversation_id uuid references conversations(id) on delete set null;
 
 -- ===== UNANSWERED QUESTIONS → LEARNED ANSWERS =====
 create table if not exists faq_answers (
