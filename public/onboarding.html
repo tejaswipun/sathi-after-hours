@@ -479,6 +479,15 @@
     <div class="section-title">Your Business Details</div>
     <div class="section-desc">Basic information about your business. This is what Sathi uses to introduce your business.</div>
 
+    <div style="background:#f4f1eb;border:1px solid #e8e4db;border-radius:14px;padding:14px;margin-bottom:18px;">
+      <label style="display:block;font-size:13px;font-weight:600;color:#1a2744;margin-bottom:8px;">Fastest way — paste your website</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="url" id="site_url" placeholder="yourbusiness.com" style="flex:1;min-width:170px;padding:11px 14px;border:1.5px solid #e8e4db;border-radius:10px;font-size:14px;font-family:inherit;">
+        <button type="button" id="extractBtn" onclick="extractFromSite()" style="padding:11px 16px;border:0;border-radius:10px;background:#1a2744;color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;">Build from my site</button>
+      </div>
+      <div class="hint" id="extractHint" style="margin-top:8px;">We read your site and fill this form for you. You check every field before anything goes live.</div>
+    </div>
+
     <div class="field">
       <label>Business Name <span class="req">*</span></label>
       <input type="text" id="business_name" placeholder="e.g. Himalayan Treks Pvt Ltd">
@@ -523,6 +532,16 @@
         <option value="starter">Starter — NPR 2,500/month</option>
         <option value="growth">Growth — NPR 5,000/month</option>
         <option value="pro">Pro — NPR 9,000/month</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Business type <span class="opt">(changes how Sathi talks to your customers)</span></label>
+      <select id="vertical">
+        <option value="trekking">Trekking / tour / travel agency</option>
+        <option value="education">Education consultancy / study abroad</option>
+        <option value="hotel">Hotel / guesthouse / homestay</option>
+        <option value="generic">Other business</option>
       </select>
     </div>
 
@@ -682,7 +701,7 @@ function buildReview() {
     <div style="background:#f9f8f4;border-radius:12px;padding:18px;margin-bottom:20px;">
       <div style="font-size:12px;color:#888;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;">Your Details</div>
       ${row('Business', d.business_name)}${row('Owner', d.owner_name)}${row('Email', d.owner_email)}${row('WhatsApp', d.whatsapp)}
-      ${row('Assistant Name', d.assistant_name)}${row('Location', d.location || '—')}${row('Hours', d.hours || '—')}${row('Plan', d.plan)}
+      ${row('Assistant Name', d.assistant_name)}${row('Location', d.location || '—')}${row('Hours', d.hours || '—')}${row('Business type', VERTICAL_LABEL[d.vertical] || d.vertical)}${row('Plan', d.plan)}
     </div>
     <div style="background:#f9f8f4;border-radius:12px;padding:18px;margin-bottom:20px;">
       <div style="font-size:12px;color:#888;font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px;">Services & Pricing</div>
@@ -691,8 +710,49 @@ function buildReview() {
 }
 
 function getFormData() {
-  const ids = ['business_name', 'owner_name', 'owner_email', 'assistant_name', 'whatsapp', 'services', 'pricing', 'location', 'hours', 'payment', 'cancellation', 'brain_dump', 'plan'];
-  return Object.fromEntries(ids.map((id) => [id, val(id)]));
+  const ids = ['business_name', 'owner_name', 'owner_email', 'assistant_name', 'whatsapp', 'services', 'pricing', 'location', 'hours', 'payment', 'cancellation', 'brain_dump', 'plan', 'vertical'];
+  const data = Object.fromEntries(ids.map((id) => [id, val(id)]));
+  data.website_url = val('site_url');
+  return data;
+}
+
+const VERTICAL_LABEL = { trekking: 'Trekking / tour', education: 'Education consultancy', hotel: 'Hotel / guesthouse', generic: 'Other business' };
+
+async function extractFromSite() {
+  const url = val('site_url');
+  const hint = document.getElementById('extractHint');
+  const btn = document.getElementById('extractBtn');
+  if (!url) { hint.textContent = 'Paste your website address first, e.g. himalayantreks.com'; hint.style.color = '#c0392b'; return; }
+  btn.disabled = true; btn.textContent = 'Reading your site...';
+  hint.style.color = '#888'; hint.textContent = 'Reading your website — this takes about 20 seconds.';
+  try {
+    const res = await fetch(`${API_URL}/api/onboard/extract`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.error || 'Could not read that site');
+    const p = data.profile || {};
+    const fill = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+    fill('business_name', p.business_name);
+    fill('services', p.services);
+    fill('pricing', p.pricing);
+    fill('location', p.location);
+    fill('hours', p.hours);
+    fill('payment', p.payment);
+    fill('cancellation', p.cancellation);
+    fill('brain_dump', p.brain_dump);
+    fill('whatsapp', p.whatsapp);
+    if (p.vertical && document.getElementById('vertical')) document.getElementById('vertical').value = p.vertical;
+    const missing = (p.missing || []).filter((m) => m !== 'owner_name' && m !== 'owner_email' && m !== 'plan');
+    hint.style.color = '#1a7f4b';
+    hint.textContent = `Read ${data.pages_read || 1} page(s). Check the fields below and fix anything wrong.` +
+      (missing.length ? ` Not found on your site: ${missing.join(', ')} — please fill those in.` : '');
+  } catch (err) {
+    hint.style.color = '#c0392b';
+    hint.textContent = err.message + ' You can still fill the form below by hand.';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Build from my site';
+  }
 }
 
 async function submitForm() {

@@ -22,6 +22,9 @@ export const config = {
   port: Number(process.env.PORT) || 3000,
   anthropicKey: process.env.ANTHROPIC_API_KEY,
   model: process.env.CHAT_MODEL || 'claude-haiku-4-5-20251001',
+  // Extraction runs once per client on a whole website, so it can afford a stronger model than chat.
+  // Defaults to the chat model until EXTRACT_MODEL is set — never a model id we have not tested.
+  extractModel: process.env.EXTRACT_MODEL || process.env.CHAT_MODEL || 'claude-haiku-4-5-20251001',
   supabaseUrl: process.env.SUPABASE_URL,
   supabaseKey: process.env.SUPABASE_SERVICE_KEY,
   sessionSecret: process.env.SESSION_SECRET,

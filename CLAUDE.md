@@ -47,7 +47,11 @@ scripts/             brain-live-test.js (real-model check, costs cents)
 - Every shipped change → one line in docs/CHANGELOG.md; bug fixed → tick it in docs/ROADMAP.md.
 
 ## Current status (update at end of every session)
-- 2026-12-13 fix pass done and tested (7/7 pass). Schema bootstraps a fresh DB; plans own their caps;
+- 2026-12-14 · URL → profile extraction shipped (`POST /api/onboard/extract`, onboarding fast path),
+  3 vertical packs live (trekking, education, hotel, generic), vertical picker in onboarding.
+  Scraper verified against real Nepali trekking sites. **LLM extraction not yet verified end-to-end —
+  the Anthropic key is still rejected.**
+- 2026-12-13 fix pass done and tested (10/10 pass). Schema bootstraps a fresh DB; plans own their caps;
   system prompt cached; per-reply cost stored; widget.js shipped; digest job live; boot preflight.
 - **Not shippable yet — three external blockers, all outside the code:**
   1. `ANTHROPIC_API_KEY` is rejected with 401. Every chat fails. Needs a fresh key.
@@ -55,5 +59,5 @@ scripts/             brain-live-test.js (real-model check, costs cents)
   3. Live Render build is not built from this repo. Deploy from git with render.yaml.
 - Then: run db/schema.sql in Supabase → set env vars on Render → push → check `/health` (it reports
   both blockers) → `node scripts/brain-live-test.js` (costs cents).
-- Still missing for the sales motion: `services/extract.js` (URL → profile), Messenger/Instagram/WhatsApp.
+- Still missing for the sales motion: Messenger/Instagram/WhatsApp, payment collection.
 - Old May 2026 files are only in git history (commit b05a173).

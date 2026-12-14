@@ -4,10 +4,25 @@ import { supabase } from '../db.js';
 import { config, PLANS } from '../config.js';
 import { hashPin, newPin } from '../auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
+import { extractProfile } from '../services/extract.js';
 
 const router = Router();
 const s = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const VERTICALS = ['trekking', 'education', 'hotel', 'generic'];
+
+// Paste a website, get a draft profile back. Nothing is written to the database here — the owner
+// reviews the draft first. Capped hard: each call costs a model request and a few page fetches.
+router.post('/onboard/extract', rateLimit({ windowMs: 60 * 60_000, max: 6, message: 'Too many website lookups from this network. Please try later.' }), async (req, res) => {
+  try {
+    const result = await extractProfile(req.body?.url);
+    res.json({ success: true, ...result });
+  } catch (e) {
+    if (e.status && e.status < 500) return res.status(e.status).json({ error: e.message });
+    console.error('extract error:', e.message);
+    res.status(502).json({ error: 'We could not read that website right now. You can still fill the form below.' });
+  }
+});
 
 router.post('/onboard', rateLimit({ windowMs: 60 * 60_000, max: 5, message: 'Too many signups from this network. Please try later.' }), async (req, res) => {
   try {
@@ -31,7 +46,8 @@ router.post('/onboard', rateLimit({ windowMs: 60 * 60_000, max: 5, message: 'Too
       services: s(b.services, 3000), pricing: s(b.pricing, 3000), location: s(b.location, 300),
       hours: s(b.hours, 300), payment: s(b.payment, 500), cancellation: s(b.cancellation, 1000), brain_dump: s(b.brain_dump, 5000),
       plan: ['starter', 'growth', 'pro'].includes(b.plan) ? b.plan : 'growth',
-      vertical: 'trekking',
+      vertical: VERTICALS.includes(b.vertical) ? b.vertical : 'generic',
+      website_url: s(b.website_url, 300) || null,
       pin: '******', pin_hash: await hashPin(pin), // legacy `pin` column holds a placeholder only
       active: true, trial_ends_at: trialEnds, monthly_reply_cap: PLANS.trial.cap,
     });

@@ -16,7 +16,9 @@ Each phase ends in a gate. Miss the gate → fix the cause, don't add features.
 | A9 | Med | CORS `*` answered on owner/admin routes | fixed 2026-12-13 |
 | A10 | Med | Tool-loop exhaustion returned a Nepali apology to English customers | fixed 2026-12-13 |
 | A11 | Med | `flag_unanswered` ILIKE wildcards matched the wrong row | fixed 2026-12-13 |
-| A12 | High | No URL → auto-built profile (`services/extract.js` absent) | open — blocks the demo-first motion |
+| A12 | High | No URL → auto-built profile (`services/extract.js` absent) | fixed 2026-12-14 — verified against real trekking sites |
+| A13 | High | Product was trekking-only; no way to serve another industry | fixed 2026-12-14 — education + hotel + generic verticals, picker in onboarding |
+| A14 | Med | No second model provider — one dead key takes the whole product down | open — `llm.js` takes a model per call; add a fallback provider when there are 20 clients |
 
 ## Bug / risk table (from audit 2026-10-21)
 | # | Sev | Problem | Status |

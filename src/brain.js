@@ -25,7 +25,7 @@ export function buildSystem(client, learned = []) {
   ].join('\n');
 
   const learnedText = learned.length ? learned.map((l) => `Q: ${l.question}\nA: ${l.answer}`).join('\n\n') : 'None yet';
-  const vertical = verticals[client.vertical] || verticals.trekking || '';
+  const vertical = verticals[client.vertical] || verticals.generic || verticals.trekking || '';
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' });
 
   const vars = {

@@ -14,6 +14,7 @@ const { sign, verify, hashPin, checkPin, newPin, safeEqual } = await import('../
 const { buildSystem, buildSystemBlocks } = await import('../src/brain.js');
 const { planOf, PLANS } = await import('../src/config.js');
 const { usageCost } = await import('../src/llm.js');
+const { normalizeUrl, isPrivateHost, htmlToText, extractLinks, sanitizeProfile } = await import('../src/services/extract.js');
 
 test('signed tokens verify, tamper and expiry fail', () => {
   const t = sign({ role: 'owner', cid: 'a1' }, 60);
@@ -66,6 +67,41 @@ test('cost: a reply is priced, and caching must lower it', () => {
   assert.ok(plain > cached, 'cache read must be cheaper than raw input');
   assert.ok(Math.abs(plain - 0.01) < 0.001, `expected ~$0.010 per reply, got ${plain}`);
   assert.ok(cached < plain * 0.5, 'caching should at least halve the input cost');
+});
+
+test('extract: urls are normalised and private hosts are blocked', () => {
+  assert.equal(normalizeUrl('himalayantreks.com'), 'https://himalayantreks.com/');
+  assert.equal(normalizeUrl('http://example.com/a'), 'http://example.com/a');
+  assert.equal(normalizeUrl('ftp://example.com'), null);
+  assert.equal(normalizeUrl(''), null);
+  for (const h of ['localhost', '127.0.0.1', '10.0.0.5', '192.168.1.1', '172.16.0.1', '169.254.169.254', '::1', 'foo.local']) {
+    assert.equal(isPrivateHost(h), true, `${h} must be blocked`);
+  }
+  for (const h of ['himalayantreks.com', '8.8.8.8', '172.32.0.1']) {
+    assert.equal(isPrivateHost(h), false, `${h} must be allowed`);
+  }
+});
+
+test('extract: html becomes text, links stay on the same host', () => {
+  const html = `<html><head><title>T</title><style>.a{color:red}</style></head>
+    <body><nav>Home</nav><script>alert(1)</script><h1>Everest Base Camp</h1><p>From USD&nbsp;1,450</p>
+    <a href="/treks/ebc">EBC</a><a href="https://other.com/trek">x</a><a href="/logo.png">img</a></body></html>`;
+  const text = htmlToText(html);
+  assert.ok(text.includes('Everest Base Camp'));
+  assert.ok(text.includes('USD 1,450'));
+  assert.ok(!text.includes('alert(1)'));
+  assert.ok(!text.includes('color:red'));
+  const links = extractLinks(html, 'https://site.com/');
+  assert.deepEqual(links, ['https://site.com/treks/ebc']);
+});
+
+test('extract: profile is sanitised and unknown verticals fall back to generic', () => {
+  const p = sanitizeProfile({ business_name: ' X ', vertical: 'spaceship', services: 'a'.repeat(9000), missing: ['pricing', 5] });
+  assert.equal(p.business_name, 'X');
+  assert.equal(p.vertical, 'generic');
+  assert.equal(p.services.length, 3000);
+  assert.deepEqual(p.missing, ['pricing']);
+  assert.equal(sanitizeProfile({}).vertical, 'generic');
 });
 
 test('server: auth walls, validation, static safety', async () => {

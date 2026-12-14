@@ -1,8 +1,8 @@
 import { config } from './config.js';
 
 // Direct call to the Messages API (no SDK dependency; supports tool use + prompt caching).
-export async function callClaude({ system, messages, tools, maxTokens = 400, toolChoice }) {
-  const body = { model: config.model, max_tokens: maxTokens, system, messages };
+export async function callClaude({ system, messages, tools, maxTokens = 400, toolChoice, model }) {
+  const body = { model: model || config.model, max_tokens: maxTokens, system, messages };
   if (tools && tools.length) body.tools = tools;
   if (toolChoice) body.tool_choice = toolChoice;
 

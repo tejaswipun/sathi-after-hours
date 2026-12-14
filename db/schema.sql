@@ -19,7 +19,7 @@ create table if not exists clients (
   cancellation text,
   brain_dump text,
   plan text not null default 'growth' check (plan in ('trial','starter','growth','pro')),
-  vertical text not null default 'trekking',
+  vertical text not null default 'generic' check (vertical in ('trekking','education','hotel','generic')),
   pin text,                                   -- legacy plain PIN column, holds '******'
   pin_hash text,
   active boolean not null default true,
@@ -34,8 +34,11 @@ create table if not exists clients (
 );
 
 create unique index if not exists clients_client_id_key on clients(client_id);  -- needed for foreign keys below
-alter table clients add column if not exists vertical text not null default 'trekking'
-  check (vertical in ('trekking'));                       -- extend when a new brains/verticals file ships
+alter table clients add column if not exists vertical text not null default 'generic'
+  check (vertical in ('trekking','education','hotel','generic'));
+-- widen the check on databases created before the extra verticals shipped
+alter table clients drop constraint if exists clients_vertical_check;
+alter table clients add constraint clients_vertical_check check (vertical in ('trekking','education','hotel','generic'));
 alter table clients add column if not exists owner_email text;
 alter table clients add column if not exists alert_channel text not null default 'email'
   check (alert_channel in ('email','telegram','whatsapp'));
