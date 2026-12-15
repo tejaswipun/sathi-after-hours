@@ -145,6 +145,13 @@ create table if not exists recovery_requests (
 );
 alter table recovery_requests add column if not exists resolved boolean not null default false;
 
+-- ===== GRANTS =====
+-- The server uses the service key for everything. Tables (re)created by this file need
+-- explicit grants or Postgres raises "permission denied" even with RLS enabled.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
+
 -- All access goes through the server with the service key. Lock tables from the public anon key:
 alter table conversations enable row level security;
 alter table messages enable row level security;
