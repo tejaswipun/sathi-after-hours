@@ -2,7 +2,7 @@
 # Without a blueprint Render guesses the start command; that is how the live build drifted from git.
 services:
   - type: web
-    name: sathi-backend
+    name: sathi-api
     runtime: node
     plan: starter          # paid instance: free tier cold-starts in ~18s and travellers leave
     region: singapore
